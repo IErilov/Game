@@ -1,0 +1,49 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
+:root{font-family:Manrope,Arial,sans-serif;color:#171717;background:#f7f7f5;font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#f7f7f5}.app{max-width:1180px;margin:auto;padding:0 42px}
+.topbar{height:82px;display:flex;align-items:center;border-bottom:1px solid #e5e5e2;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;color:#171717;text-decoration:none;font-size:15px;font-weight:800;letter-spacing:-.7px}.brand-light{font-weight:500;color:#858585}
+.brand-mark{width:29px;height:29px;display:grid;place-items:center;background:#171717;color:white;border-radius:8px;font-size:14px}
+.top-meta{margin:auto;font:10px 'DM Mono',monospace;letter-spacing:1.4px;color:#777}.status-dot,.tiny-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#171717;margin-right:8px;vertical-align:1px}
+.icon-button{border:1px solid #e2e2df;background:transparent;border-radius:50%;width:34px;height:34px;font-size:20px;cursor:pointer;color:#555;transition:.2s}.icon-button:hover{background:#171717;color:white}
+.dashboard{display:grid;grid-template-columns:1fr 330px;align-items:end;gap:40px;padding:58px 0 40px}
+.eyebrow{font:10px 'DM Mono',monospace;letter-spacing:1.5px;color:#898986;margin:0 0 13px}.intro h1{font-size:clamp(42px,6vw,66px);line-height:.98;letter-spacing:-4px;margin:0;font-weight:800}.intro h1 span{color:#a5a5a1}.intro-copy{font-size:13px;color:#888;margin:18px 0 0}
+.balance-card{background:#171717;color:white;border-radius:13px;padding:23px 25px 20px;min-height:125px}.balance-card .eyebrow{color:#969696}.balance-line{display:flex;align-items:baseline;gap:9px}.balance-line strong{font-size:39px;letter-spacing:-2px;font-weight:700;font-variant-numeric:tabular-nums}.ore-unit{font:10px 'DM Mono',monospace;letter-spacing:1px;color:#999}.balance-bottom{border-top:1px solid #393939;margin-top:12px;padding-top:11px;display:flex;justify-content:space-between;font-size:10px;color:#999}.balance-bottom b{color:#fff;font-weight:600}
+.mine-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(330px,.9fr);gap:22px}
+.mine-panel,.upgrade-panel{background:#fff;border:1px solid #e9e9e6;border-radius:13px;padding:24px}
+.panel-heading{display:flex;align-items:center;justify-content:space-between}.panel-heading .eyebrow{margin-bottom:7px}.panel-heading h2{font-size:20px;letter-spacing:-.8px;margin:0;font-weight:700}
+.depth-tag,.upgrade-count{font:10px 'DM Mono',monospace;letter-spacing:1px;color:#999}.depth-tag b{color:#171717;margin-left:7px}
+.mine-stage{height:365px;margin-top:22px;background:#f4f4f1;border-radius:9px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;isolation:isolate}
+.stage-grid{position:absolute;inset:0;opacity:.5;background-image:linear-gradient(#e7e7e3 1px,transparent 1px),linear-gradient(90deg,#e7e7e3 1px,transparent 1px);background-size:35px 35px;mask-image:linear-gradient(to bottom,transparent,#000 20%,#000 85%,transparent)}
+.stage-label{position:absolute;top:24px;left:25px;font:9px 'DM Mono',monospace;letter-spacing:1.7px;color:#aaa}
+.ore-button{position:relative;z-index:2;border:0;background:transparent;cursor:pointer;width:230px;height:210px;display:grid;place-items:center;transition:transform .09s;outline:none;touch-action:manipulation}.ore-button:active{transform:scale(.91)}.ore-svg{width:100%;height:100%;filter:drop-shadow(0 18px 13px #0002);transition:filter .2s}.ore-button:hover .ore-svg{filter:drop-shadow(0 22px 18px #0003) brightness(1.13)}
+.click-ring{position:absolute;width:175px;height:145px;border:1px solid #bbb;border-radius:50%;opacity:.25;transform:rotate(-18deg);pointer-events:none}
+.stage-hint{position:absolute;bottom:22px;font:9px 'DM Mono',monospace;letter-spacing:1.2px;color:#aaa}.mine-footer{height:42px;display:flex;justify-content:space-between;align-items:end;font:9px 'DM Mono',monospace;letter-spacing:1px;color:#999}.mine-footer b{color:#171717;margin-left:5px}
+.floating-layer{position:absolute;inset:0;z-index:5;pointer-events:none}.float-text{position:absolute;font:700 17px Manrope,sans-serif;color:#171717;white-space:nowrap;animation:floatUp .85s ease-out forwards;text-shadow:0 1px 0 #fff}.float-chip{position:absolute;width:7px;height:7px;background:#333;border-radius:2px;animation:chipFly .75s cubic-bezier(.15,.7,.25,1) forwards}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,8px) scale(.8)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-85px) scale(1.05)}}
+@keyframes chipFly{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(170deg)}}
+.upgrade-list{display:flex;flex-direction:column;margin-top:21px}.upgrade{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:12px;padding:15px 0;border-bottom:1px solid #efefed}.upgrade:first-child{border-top:1px solid #efefed}.upgrade-icon{width:40px;height:40px;background:#f2f2ef;border-radius:9px;display:grid;place-items:center;font-size:19px;filter:grayscale(1)}
+.upgrade-name{font-size:12px;font-weight:700;margin-bottom:4px}.upgrade-desc{font-size:10px;color:#999}.upgrade-level{font:9px 'DM Mono',monospace;color:#aaa;margin-top:5px}
+.buy-button{border:1px solid #e5e5e2;background:#fff;border-radius:7px;padding:9px 11px;min-width:76px;color:#171717;cursor:pointer;font:10px 'DM Mono',monospace;transition:.18s}.buy-button:hover:not(:disabled){background:#171717;color:#fff;border-color:#171717}.buy-button:disabled{opacity:.35;cursor:not-allowed}.buy-price{display:block;font-size:9px;color:inherit;margin-top:4px}
+.tip{display:flex;gap:10px;align-items:flex-start;background:#f6f6f4;border-radius:8px;padding:13px;margin-top:17px;font-size:10px;line-height:1.6;color:#888}.tip-icon{font-size:16px;color:#171717}
+.footer{display:flex;justify-content:space-between;padding:27px 2px 32px;margin-top:20px;border-top:1px solid #e5e5e2;font:9px 'DM Mono',monospace;letter-spacing:1px;color:#555}.muted{color:#aaa}
+@media(max-width:760px){.app{padding:0 18px}.topbar{height:66px}.top-meta{font-size:8px}.dashboard{grid-template-columns:1fr;gap:23px;padding:38px 0 25px}.intro h1{font-size:53px}.balance-card{min-height:0}.mine-layout{grid-template-columns:1fr}.mine-panel,.upgrade-panel{padding:19px}.mine-stage{height:320px}.upgrade-panel{margin-bottom:8px}.footer{font-size:8px}}
+@media(max-width:380px){.app{padding:0 12px}.mine-stage{height:280px}.ore-button{width:195px;height:180px}.footer{letter-spacing:.5px}}
+
+
+/* Ore progression */
+.ore-info{position:absolute;top:21px;right:24px;text-align:right;display:flex;flex-direction:column;gap:4px;z-index:2}
+.ore-info strong{font-size:13px;letter-spacing:-.3px}
+.ore-info span{font-size:9px;color:#999}
+.ore-svg{--ore-color:#eee}
+.tier-progress{position:absolute;left:24px;right:24px;bottom:48px;z-index:2}
+.tier-progress-top{display:flex;justify-content:space-between;align-items:center;font:8px 'DM Mono',monospace;letter-spacing:1px;color:#aaa;margin-bottom:8px}
+.tier-progress-top b{color:#555;font-weight:500}
+.progress-track{height:3px;background:#e4e4e1;border-radius:4px;overflow:hidden}
+.progress-track span{display:block;width:0;height:100%;background:#171717;transition:width .25s ease}
+.tier-unlock{position:absolute;z-index:8;left:50%;top:18%;transform:translateX(-50%);background:#171717;color:#fff;border-radius:8px;padding:12px 19px;text-align:center;box-shadow:0 8px 30px #0002;animation:unlockIn .35s ease-out,unlockOut .35s ease-in 1.45s forwards;white-space:nowrap}
+.tier-unlock span{display:block;font:8px 'DM Mono',monospace;letter-spacing:1.4px;color:#aaa;margin-bottom:4px}
+.tier-unlock strong{font-size:15px}
+@keyframes unlockIn{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+@keyframes unlockOut{to{opacity:0;translate:0 -8px}}
+@media(max-width:760px){.ore-info{top:18px;right:18px}.tier-progress{left:18px;right:18px;bottom:46px}}

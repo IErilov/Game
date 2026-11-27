@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f5">
+  <title>Number Miner — Clicker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Number Miner">
+        <span class="brand-mark">N</span>
+        <span>number<span class="brand-light">miner</span></span>
+      </a>
+      <div class="top-meta"><span class="status-dot"></span> YOUR PERSONAL MINE</div>
+      <button class="icon-button" id="resetBtn" title="Сбросить прогресс" aria-label="Сбросить прогресс">↻</button>
+    </header>
+
+    <section class="dashboard">
+      <div class="intro">
+        <p class="eyebrow">MINING SESSION <span id="sessionNumber">01</span></p>
+        <h1>Добывай.<br><span>Улучшай.</span></h1>
+        <p class="intro-copy">Каждый клик приближает тебя к новым глубинам.</p>
+      </div>
+
+      <div class="balance-card">
+        <span class="eyebrow">ВСЕГО ДОБЫТО</span>
+        <div class="balance-line"><strong id="oreCount">0</strong><span class="ore-unit">ORE</span></div>
+        <div class="balance-bottom">
+          <span>+<b id="perClick">1</b> за клик</span>
+          <span><b id="perSecond">0</b> / сек</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="mine-layout">
+      <div class="mine-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">01 / EXTRACTION</p><h2>Карьер</h2></div>
+          <span class="depth-tag">ГЛУБИНА <b id="depth">01</b></span>
+        </div>
+        <div class="mine-stage" id="mineStage">
+          <div class="stage-grid"></div>
+          <div class="stage-label">TAP TO MINE</div>
+          <div class="ore-info"><strong id="oreName">Камень</strong><span id="oreDescription">Обычная порода</span></div>
+          <button class="ore-button" id="mineButton" aria-label="Добыть руду">
+            <svg id="oreSvg" class="ore-svg" viewBox="0 0 220 190" role="img" aria-label="Кусок руды">
+              <defs>
+                <linearGradient id="rock" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="var(--ore-color, #777)"/>
+                  <stop offset=".48" stop-color="color-mix(in srgb, var(--ore-color, #777) 48%, #111)"/>
+                  <stop offset="1" stop-color="#171717"/>
+                </linearGradient>
+              </defs>
+              <path d="M37 57 81 20 145 29 190 77 179 143 122 174 52 151 19 103Z" fill="url(#rock)" stroke="#111" stroke-width="3" stroke-linejoin="round"/>
+              <path d="m81 20 22 48-51 33-15-44Z" fill="var(--ore-color, #999)" opacity=".8"/>
+              <path d="m103 68 42-39 45 48-57 15Z" fill="color-mix(in srgb, var(--ore-color, #777) 65%, #222)"/>
+              <path d="m52 101 51-33 30 24-11 62-70-3Z" fill="#222"/>
+              <path d="m145 92 45-15-11 66-57 38-5-27Z" fill="#111"/>
+              <path d="m81 20 22 48-51 33" fill="none" stroke="#bbb" stroke-width="2" opacity=".7"/>
+              <path d="m103 68 42-39" fill="none" stroke="#aaa" stroke-width="2" opacity=".5"/>
+              <path d="m52 151 70 23 2-27" fill="none" stroke="#666" stroke-width="2"/>
+              <path d="m94 90 15-10 14 9-5 18-17 4Z" fill="var(--ore-color, #eee)" opacity=".95"/>
+            </svg>
+            <span class="click-ring"></span>
+          </button>
+          <div class="stage-hint">Нажми на руду, чтобы добывать</div>
+          <div class="tier-progress"><div class="tier-progress-top"><span>ПРОГРЕСС РУДЫ <b id="tierNumber">1 / 15</b></span><b id="tierProgress">0 / 100</b></div><div class="progress-track"><span id="tierProgressBar"></span></div></div>
+          <div class="floating-layer" id="floatingLayer"></div>
+        </div>
+        <div class="mine-footer">
+          <span><i class="tiny-dot"></i> ШАХТА АКТИВНА</span>
+          <span>КОМБО <b id="combo">x1.0</b></span>
+        </div>
+      </div>
+
+      <aside class="upgrade-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">02 / WORKSHOP</p><h2>Улучшения</h2></div>
+          <span class="upgrade-count" id="upgradeCount">0 / 4</span>
+        </div>
+        <div class="upgrade-list" id="upgradeList"></div>
+        <div class="tip"><span class="tip-icon">↗</span><span>Покупай улучшения, чтобы добывать быстрее даже без кликов.</span></div>
+      </aside>
+    </section>
+    <footer class="footer"><span>NUMBER MINER <span class="muted">/ IDLE CLICKER</span></span><span>PROGRESS SAVED LOCALLY</span></footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
