@@ -26,7 +26,7 @@
       <div class="intro">
         <p class="eyebrow">CHAPTER 02 / INDUSTRIALIZATION</p>
         <h1>Строй.<br><span>Соединяй.</span></h1>
-        <p class="intro-copy">Генераторы дают энергию, заводы приносят руду. Провода связывают всё в сеть.</p>
+        <p class="intro-copy">Генераторы дают энергию, заводы приносят руду, дороги и машинки перевозят её по сети.</p>
       </div>
 
       <div class="balance-card">
@@ -43,7 +43,7 @@
       <div class="chapter-desc-icon">⚙</div>
       <div>
         <h2>Как это работает</h2>
-        <p>На сетке 7×5 расставляй <b>генераторы</b> (дают энергию), <b>трансформаторы</b> (повышают лимит нагрузки) и <b>заводы</b> (приносят руду). Соединяй их <b>проводами</b>: завод работает, только если через провода дотягивается до генератора. Если нагрузка превысит лимит — сеть перегружена, и постройки могут взорваться. Собери <b>правильную схему</b> (все заводы запитаны, нагрузка в норме) — доход умножится на <b>×3</b>.</p>
+        <p>На сетке 14×10 расставляй <b>генераторы</b> (дают энергию) и <b>заводы</b> (приносят руду). Соединяй их <b>проводами</b>: завод работает, только если через провод дотягивается до генератора. <b>Трансформаторы</b> повышают лимит нагрузки — если нагрузка превысит лимит, постройки могут взорваться. <b>Дороги</b> и <b>грузовики</b> дают +20% к доходу за каждую активную машинку. Правильная схема (все заводы запитаны, нагрузка в норме, есть дороги и машинки) даёт <b>×3</b> к доходу.</p>
       </div>
     </section>
 
@@ -52,8 +52,16 @@
         <div class="panel-heading">
           <div><p class="eyebrow">00 / MECHANISMS</p><h2>Механизмы</h2></div>
         </div>
+        <div class="mech-filter-tabs" id="mechFilterTabs">
+          <button class="mech-tab active" data-filter="all">Все</button>
+          <button class="mech-tab" data-filter="generator">♨</button>
+          <button class="mech-tab" data-filter="transformer">⚡</button>
+          <button class="mech-tab" data-filter="factory">▤</button>
+          <button class="mech-tab" data-filter="road">═</button>
+          <button class="mech-tab" data-filter="car">🚚</button>
+        </div>
         <div class="mech-list" id="mechList"></div>
-        <div class="tip"><span class="tip-icon">↗</span><span>Купи механизм здесь — он появится в инвентаре. Затем поставь его на сетку инструментом.</span></div>
+        <div class="tip"><span class="tip-icon">↗</span><span>Купи механизм, затем нажми «Поставить» и кликни по пустой ячейке.</span></div>
       </aside>
 
       <div class="ind-panel">
@@ -64,18 +72,16 @@
 
         <div class="grid-toolbar">
           <div class="tool-buttons">
-            <button class="tool-btn" data-tool="generator" title="Генератор: +ENERGY">♨ Генератор<br><small id="toolGenCost">20 000</small></button>
-            <button class="tool-btn" data-tool="transformer" title="Трансформатор: повышает лимит нагрузки">⚡ Трансформатор<br><small id="toolTrCost">50 000</small></button>
-            <button class="tool-btn" data-tool="factory" title="Завод: +ORE, потребляет энергию">▤ Завод<br><small id="toolFacCost">100 000</small></button>
-            <button class="tool-btn tool-wire" data-tool="wire" title="Провод: соединить две постройки (10 000)">〰 Провод<br><small id="toolWireCost">10 000</small></button>
+            <button class="tool-btn" data-tool="wire" title="Провод: соединить две постройки">〰 Провод<br><small id="toolWireCost">10 000</small></button>
             <button class="tool-btn tool-sell" data-tool="sell" title="Снести постройку (50% возврат)">✕ Снести<br><small>50%</small></button>
           </div>
-          <div class="grid-hint" id="gridHint">Выбери инструмент и кликни по ячейке.</div>
+          <div class="grid-hint" id="gridHint">Выбери механизм → «Поставить» → кликни по ячейке.</div>
         </div>
 
         <div class="grid-wrap">
           <div class="grid" id="grid"></div>
           <svg class="grid-links" id="gridLinks" aria-hidden="true"></svg>
+          <div class="cars-layer" id="carsLayer"></div>
         </div>
 
         <div class="grid-status">
