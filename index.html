@@ -85,6 +85,66 @@
         <div class="tip"><span class="tip-icon">↗</span><span>Покупай улучшения, чтобы добывать быстрее даже без кликов.</span></div>
       </aside>
     </section>
+
+    <!-- ================= CHAPTER 2 ================= -->
+    <section class="chapter-2" id="chapter2" hidden>
+      <div class="chapter-banner">
+        <p class="eyebrow">CHAPTER 02 / INDUSTRIALIZATION</p>
+        <h2>Индустриализация</h2>
+        <p class="intro-copy">Энергия, генераторы, заводы и провода. Прибыль идёт с заводов, а платим мы рудой.</p>
+      </div>
+
+      <div class="ind-layout">
+        <div class="ind-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">01 / POWER GRID</p><h2>Сеть</h2></div>
+            <span class="depth-tag">ЭНЕРГИЯ <b id="energyCount">0</b></span>
+          </div>
+          <div class="energy-bar-wrap">
+            <div class="energy-bar"><span id="energyBar"></span></div>
+            <div class="energy-meta">
+              <span>+<b id="energyPerSec">0</b> ENERGY / сек</span>
+              <span>ЗАВОДЫ: <b id="factoryIncome">0</b> ORE / сек</span>
+            </div>
+          </div>
+          <div class="ind-tip">Провода соединяют генераторы и заводы. Без провода завод не работает.</div>
+        </div>
+
+        <div class="ind-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">02 / FACTORY</p><h2>Постройки</h2></div>
+            <span class="upgrade-count" id="indCount">0 / 4</span>
+          </div>
+          <div class="upgrade-list" id="indList"></div>
+        </div>
+      </div>
+
+      <div class="ind-layout">
+        <div class="ind-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">03 / NEW MINER</p><h2>Промышленный шахтёр</h2></div>
+            <span class="depth-tag">УР. <b id="indMinerLevel">0</b></span>
+          </div>
+          <div class="ind-miner-box">
+            <p class="ind-desc">Промышленный шахтёр добывает <b>ORE</b> для первой главы, пока ты строишь заводы.</p>
+            <div class="ind-stats">
+              <span>+<b id="indMinerRate">0</b> ORE / сек</span>
+              <span>ЦЕНА: <b id="indMinerPrice">20 000</b> ORE</span>
+            </div>
+            <button class="buy-button ind-buy" id="indMinerBuy" disabled>УЛУЧШИТЬ<span class="buy-price">20 000 ◈</span></button>
+          </div>
+        </div>
+
+        <div class="ind-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">04 / LOG</p><h2>Журнал</h2></div>
+          </div>
+          <div class="ind-log" id="indLog"><p class="ind-desc">События индустриализации появятся здесь.</p></div>
+        </div>
+      </div>
+    </section>
+    <!-- =============== END CHAPTER 2 =============== -->
+
     <footer class="footer"><span>NUMBER MINER <span class="muted">/ IDLE CLICKER</span></span><span>PROGRESS SAVED LOCALLY</span></footer>
   </main>
   <script src="game.js"></script>

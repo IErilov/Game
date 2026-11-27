@@ -30,7 +30,6 @@
 @media(max-width:760px){.app{padding:0 18px}.topbar{height:66px}.top-meta{font-size:8px}.dashboard{grid-template-columns:1fr;gap:23px;padding:38px 0 25px}.intro h1{font-size:53px}.balance-card{min-height:0}.mine-layout{grid-template-columns:1fr}.mine-panel,.upgrade-panel{padding:19px}.mine-stage{height:320px}.upgrade-panel{margin-bottom:8px}.footer{font-size:8px}}
 @media(max-width:380px){.app{padding:0 12px}.mine-stage{height:280px}.ore-button{width:195px;height:180px}.footer{letter-spacing:.5px}}
 
-
 /* Ore progression */
 .ore-info{position:absolute;top:21px;right:24px;text-align:right;display:flex;flex-direction:column;gap:4px;z-index:2}
 .ore-info strong{font-size:13px;letter-spacing:-.3px}
@@ -47,3 +46,25 @@
 @keyframes unlockIn{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
 @keyframes unlockOut{to{opacity:0;translate:0 -8px}}
 @media(max-width:760px){.ore-info{top:18px;right:18px}.tier-progress{left:18px;right:18px;bottom:46px}}
+
+/* ===== Chapter 2: Industrialization ===== */
+.chapter-2{margin-top:22px;padding:24px;background:#fff;border:1px solid #e9e9e6;border-radius:13px}
+.chapter-banner{margin-bottom:22px}
+.chapter-banner h2{font-size:24px;letter-spacing:-1px;margin:0 0 6px}
+.chapter-banner .intro-copy{margin:0}
+.ind-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(330px,.9fr);gap:22px;margin-bottom:22px}
+.ind-panel{background:#fff;border:1px solid #e9e9e6;border-radius:13px;padding:24px}
+.energy-bar-wrap{margin-top:18px}
+.energy-bar{height:6px;background:#e4e4e1;border-radius:4px;overflow:hidden}
+.energy-bar span{display:block;height:100%;width:0;background:#171717;transition:width .25s ease,background .25s}
+.energy-meta{display:flex;justify-content:space-between;font:9px 'DM Mono',monospace;letter-spacing:1px;color:#999;margin-top:9px}
+.energy-meta b{color:#171717;font-weight:500}
+.ind-tip{margin-top:16px;background:#f6f6f4;border-radius:8px;padding:11px 13px;font-size:10px;color:#888;line-height:1.6}
+.ind-miner-box{display:flex;flex-direction:column;gap:14px;margin-top:18px}
+.ind-desc{font-size:11px;color:#888;line-height:1.6;margin:0}
+.ind-stats{display:flex;justify-content:space-between;font:10px 'DM Mono',monospace;letter-spacing:1px;color:#999}
+.ind-stats b{color:#171717;font-weight:500}
+.ind-buy{width:100%;padding:12px}
+.ind-log{max-height:220px;overflow-y:auto;margin-top:16px}
+.ind-log-line{font-size:10px;color:#777;margin:0 0 7px;line-height:1.5}
+@media(max-width:760px){.ind-layout{grid-template-columns:1fr}.ind-panel{padding:19px}}
