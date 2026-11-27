@@ -1,7 +1,7 @@
 (() => {
-  const SAVE_KEY = 'number-miner-clicker-v1';
+  const SAVE_KEY = 'number-miner-clicker-v2';
 
-  /* ---------------- Chapter 1 data ---------------- */
+  /* ================= Chapter 1 ================= */
   const upgrades = [
     { id:'pickaxe', name:'Улучшенная кирка', desc:'+1 руда за клик', icon:'⚒', base:25, growth:1.55, click:1 },
     { id:'miner', name:'Шахтёр', desc:'+1 руда в секунду', icon:'♟', base:75, growth:1.65, cps:1 },
@@ -9,62 +9,83 @@
     { id:'excavator', name:'Экскаватор', desc:'+20 руды в секунду', icon:'▰', base:1500, growth:1.8, cps:20 }
   ];
   const oreTiers = [
-    { name: 'Камень', color: '#777777', description: 'Обычная порода' },
-    { name: 'Уголь', color: '#292929', description: 'Тёмный и хрупкий' },
-    { name: 'Медь', color: '#a8663d', description: 'Первый ценный металл' },
-    { name: 'Железо', color: '#777d83', description: 'Прочная руда' },
-    { name: 'Олово', color: '#aeb5b7', description: 'Светлый металл' },
-    { name: 'Серебро', color: '#c5cbd0', description: 'Благородный металл' },
-    { name: 'Золото', color: '#b28a35', description: 'Редкая драгоценная руда' },
-    { name: 'Никель', color: '#8d9993', description: 'Прочный сплав' },
-    { name: 'Кобальт', color: '#526d91', description: 'Глубокая синяя жила' },
-    { name: 'Титан', color: '#8c929a', description: 'Лёгкий и прочный' },
+    { name: 'Камень',   color: '#777777', description: 'Обычная порода' },
+    { name: 'Уголь',    color: '#292929', description: 'Тёмный и хрупкий' },
+    { name: 'Медь',     color: '#a8663d', description: 'Первый ценный металл' },
+    { name: 'Железо',   color: '#777d83', description: 'Прочная руда' },
+    { name: 'Олово',    color: '#aeb5b7', description: 'Светлый металл' },
+    { name: 'Серебро',  color: '#c5cbd0', description: 'Благородный металл' },
+    { name: 'Золото',   color: '#b28a35', description: 'Редкая драгоценная руда' },
+    { name: 'Никель',   color: '#8d9993', description: 'Прочный сплав' },
+    { name: 'Кобальт',  color: '#526d91', description: 'Глубокая синяя жила' },
+    { name: 'Титан',    color: '#8c929a', description: 'Лёгкий и прочный' },
     { name: 'Палладий', color: '#b4aaa0', description: 'Редкий металл' },
-    { name: 'Изумруд', color: '#3f8066', description: 'Зелёный кристалл' },
-    { name: 'Рубин', color: '#9b454b', description: 'Красный кристалл' },
-    { name: 'Алмаз', color: '#9bb9c2', description: 'Самоцвет высшей пробы' },
-    { name: 'Платина', color: '#d0d0ce', description: 'Самая глубокая и ценная руда' }
+    { name: 'Изумруд',  color: '#3f8066', description: 'Зелёный кристалл' },
+    { name: 'Рубин',    color: '#9b454b', description: 'Красный кристалл' },
+    { name: 'Алмаз',    color: '#9bb9c2', description: 'Самоцвет высшей пробы' },
+    { name: 'Платина',  color: '#d0d0ce', description: 'Самая глубокая и ценная руда' }
   ];
-  const FIRST_TIER_REQUIREMENT = 10000;
+  // Требования: 15 уровней, последний = 1 000 000 ORE.
+  // Первые три уровня по 10 000, затем экспоненциально до 1кк на последнем.
+  const TIER_REQUIREMENTS = (() => {
+    const arr = [10000, 10000, 10000];
+    const rest = 12; // уровни 4..15
+    const start = 15000;
+    const end = 1000000;
+    // плавный геометрический рост от start к end
+    const ratio = Math.pow(end / start, 1 / (rest - 1));
+    for (let i = 0; i < rest - 1; i++) arr.push(Math.round(start * Math.pow(ratio, i)));
+    arr.push(end);
+    return arr; // длина 15
+  })();
+  const MAX_TIER_INDEX = oreTiers.length - 1; // 14
+  const CHAPTER2_UNLOCK_TIER = 4; // глубина 5
 
-  /* ---------------- Chapter 2 data ---------------- */
-  // Generators: 20k – 100k ORE, produce ENERGY/sec
-  const generators = [
-    { id:'gen1', name:'Паровой генератор',   desc:'+5 ENERGY / сек',  icon:'♨', cost:20000,  energy:5  },
-    { id:'gen2', name:'Дизельный генератор', desc:'+15 ENERGY / сек', icon:'⛽', cost:45000,  energy:15 },
-    { id:'gen3', name:'Турбина',             desc:'+40 ENERGY / сек', icon:'✺', cost:100000, energy:40 }
-  ];
-  // Factories: 100k – 1M ORE, consume ENERGY, produce ORE (base 100/s, ×2.5 scaling)
-  const factories = [
-    { id:'fac1', name:'Цех',      desc:'+100 ORE / сек (нужен провод)', icon:'▤', cost:100000, orePerSec:100, energyUse:5  },
-    { id:'fac2', name:'Завод',    desc:'+250 ORE / сек (нужен провод)', icon:'▥', cost:250000, orePerSec:250, energyUse:12 },
-    { id:'fac3', name:'Комбинат', desc:'+625 ORE / сек (нужен провод)', icon:'▦', cost:600000, orePerSec:625, energyUse:30 }
-  ];
-  const WIRE_COST = 10000;           // wires cost 10k ORE each, connect one factory
-  const IND_MINER_BASE_COST = 20000; // ORE
-  const IND_MINER_BASE_RATE = 2;     // ORE / sec per level
-  const IND_MINER_GROWTH = 1.6;
-  const CHAPTER2_UNLOCK_TIER = 4;    // unlock at depth level 5 (tierIndex === 4)
+  /* ================= Chapter 2: grid ================= */
+  const GRID_COLS = 7;
+  const GRID_ROWS = 5;
+  const GRID_SIZE = GRID_COLS * GRID_ROWS;
 
-  /* ---------------- State ---------------- */
+  const BUILD_DEFS = {
+    generator: {
+      icon: '♨', label: 'Генератор', cost: 20000,
+      gen: 5,               // ENERGY/sec
+      capacity: 0,          // не повышает лимит
+      use: 0
+    },
+    transformer: {
+      icon: '⚡', label: 'Трансформатор', cost: 50000,
+      gen: 0, capacity: 25, use: 0
+    },
+    factory: {
+      icon: '▤', label: 'Завод', cost: 100000,
+      gen: 0, capacity: 0, use: 10,   // потребляет 10 ENERGY, даёт 100 ORE/sec
+      ore: 100
+    }
+  };
+  const WIRE_COST = 10000;
+
+  /* ================= State ================= */
   const initial = {
-    // Chapter 1
-    ore:0, total:0, clickPower:1, depth:1, minedClicks:0,
+    // ch1
+    ore:0, total:0, depth:1, minedClicks:0,
     tierIndex:0, tierEarned:0,
     levels:{pickaxe:0,miner:0,drill:0,excavator:0},
     last:Date.now(),
-    // Chapter 2
+    // ch2
     energy:0,
-    energyCap:500,
-    genLevels:{gen1:0,gen2:0,gen3:0},
-    facLevels:{fac1:0,fac2:0,fac3:0},
-    wires:0,
+    energyCap:1000,
+    cells:{},       // index -> {type, level}
+    links:[],       // [{a,b}]
     indMinerLevel:0,
+    overloadTimer:0,
     log:[]
   };
 
   let state = load();
   let combo = 1, lastClick = 0;
+  let selectedTool = null;
+  let pendingLinkFrom = null;
 
   const $ = id => document.getElementById(id);
   const fmt = n => Math.floor(n).toLocaleString('ru-RU');
@@ -72,148 +93,201 @@
   const cps = () => upgrades.reduce((s,u) => s + (u.cps || 0) * state.levels[u.id], 0);
   const clickPower = () => 1 + state.levels.pickaxe;
 
-  /* ---------------- Save / load ---------------- */
+  /* ================= Save / load ================= */
   function load() {
     try {
-      const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
+      const raw = JSON.parse(localStorage.getItem(SAVE_KEY)) ||
+                  JSON.parse(localStorage.getItem('number-miner-clicker-v1'));
       if (raw && raw.levels) {
         const s = {
           ...initial,
           ...raw,
-          levels:{...initial.levels,...raw.levels},
-          genLevels:{...initial.genLevels,...(raw.genLevels||{})},
-          facLevels:{...initial.facLevels,...(raw.facLevels||{})},
+          levels:{...initial.levels, ...raw.levels},
+          cells: raw.cells && typeof raw.cells === 'object' ? raw.cells : {},
+          links: Array.isArray(raw.links) ? raw.links : [],
           log: Array.isArray(raw.log) ? raw.log.slice(0,20) : []
         };
-        if (raw.tierIndex == null) s.tierIndex = Math.min(14, Math.floor((raw.minedClicks || 0) / 100));
+        if (raw.tierIndex == null) s.tierIndex = Math.min(MAX_TIER_INDEX, Math.floor((raw.minedClicks||0)/100));
         if (raw.tierEarned == null) s.tierEarned = 0;
         if (raw.energy == null) s.energy = 0;
-        if (raw.energyCap == null) s.energyCap = 500;
-        if (raw.wires == null) s.wires = 0;
+        if (raw.energyCap == null) s.energyCap = 1000;
         if (raw.indMinerLevel == null) s.indMinerLevel = 0;
+        if (raw.overloadTimer == null) s.overloadTimer = 0;
 
-        const elapsed = Math.min(7 * 24 * 3600, Math.max(0, (Date.now() - (s.last || Date.now())) / 1000));
-        // offline chapter 1
-        const earned = cpsFrom(s) * elapsed;
-        addEarningsTo(s, earned);
-        // offline chapter 2 (only if unlocked)
+        const elapsed = Math.min(7*24*3600, Math.max(0, (Date.now() - (s.last||Date.now()))/1000));
+        // offline ch1
+        addEarningsTo(s, cpsFrom(s) * elapsed);
+        // offline ch2 (если открыт)
         if (s.tierIndex >= CHAPTER2_UNLOCK_TIER) {
-          const eEarned = energyPerSecFrom(s) * elapsed;
-          const oEarned = factoryIncomeFrom(s) * elapsed + indMinerRateFrom(s) * elapsed;
-          s.energy = Math.min(s.energyCap, s.energy + eEarned);
-          addEarningsTo(s, oEarned);
+          const {genRate, loadNow} = gridStatsFrom(s);
+          const oRate = factoryOreRateFrom(s);
+          s.energy = Math.min(s.energyCap, s.energy + genRate * elapsed);
+          if (loadNow <= capacityFrom(s)) addEarningsTo(s, oRate * elapsed);
+          addEarningsTo(s, indMinerRateFrom(s) * elapsed);
         }
         s.last = Date.now();
         return s;
       }
-    } catch(e) { console.warn('Save could not be loaded', e); }
+    } catch(e) { console.warn('Save load failed', e); }
     return {
       ...initial,
       levels:{...initial.levels},
-      genLevels:{...initial.genLevels},
-      facLevels:{...initial.facLevels},
+      cells:{},
+      links:[],
       log:[]
     };
   }
-
   function save() {
     state.last = Date.now();
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
   }
 
-  /* ---------------- Chapter 1 helpers ---------------- */
+  /* ================= Chapter 1 helpers ================= */
   function cpsFrom(s) {
     return (s.levels.miner||0) + 5*(s.levels.drill||0) + 20*(s.levels.excavator||0);
   }
   function requirementForTier(index) {
-    if (index < 3) return FIRST_TIER_REQUIREMENT;
-    return FIRST_TIER_REQUIREMENT * Math.pow(1.5, index - 2);
+    return TIER_REQUIREMENTS[Math.min(index, MAX_TIER_INDEX)];
   }
   function addEarningsTo(target, amount) {
     if (!(amount > 0)) return;
     target.ore += amount;
     target.total += amount;
     let remaining = amount;
-    while (target.tierIndex < oreTiers.length - 1 && remaining > 0) {
-      const needed = requirementForTier(target.tierIndex) - target.tierEarned;
-      const added = Math.min(remaining, needed);
-      target.tierEarned += added;
-      remaining -= added;
+    while (target.tierIndex < MAX_TIER_INDEX && remaining > 0) {
+      const need = requirementForTier(target.tierIndex) - target.tierEarned;
+      const add = Math.min(remaining, need);
+      target.tierEarned += add;
+      remaining -= add;
       if (target.tierEarned + 1e-9 >= requirementForTier(target.tierIndex)) {
         target.tierIndex++;
         target.tierEarned = 0;
       }
     }
-    if (target.tierIndex >= oreTiers.length - 1)
-      target.tierEarned = Math.min(target.tierEarned, requirementForTier(target.tierIndex));
+    if (target.tierIndex >= MAX_TIER_INDEX) {
+      target.tierEarned = Math.min(target.tierEarned, requirementForTier(MAX_TIER_INDEX));
+    }
   }
   function addEarnings(amount) { addEarningsTo(state, amount); }
-  function currentTier() { return Math.min(oreTiers.length - 1, state.tierIndex || 0); }
+  function currentTier() { return Math.min(MAX_TIER_INDEX, state.tierIndex||0); }
 
-  /* ---------------- Chapter 2 helpers ---------------- */
+  /* ================= Chapter 2 helpers (grid) ================= */
   function chapter2Unlocked() { return currentTier() >= CHAPTER2_UNLOCK_TIER; }
-  function energyPerSecFrom(s) {
-    return generators.reduce((sum,g)=> sum + g.energy * (s.genLevels[g.id]||0), 0);
-  }
-  function energyPerSec() { return energyPerSecFrom(state); }
-  function energyUseFrom(s) {
-    return factories.reduce((sum,f)=> sum + f.energyUse * (s.facLevels[f.id]||0), 0);
-  }
-  // effective factories = min(sum of factory levels, wires)
-  function activeFactoryCount(s) {
-    const owned = factories.reduce((sum,f)=> sum + (s.facLevels[f.id]||0), 0);
-    return Math.min(owned, s.wires);
-  }
-  function factoryIncomeFrom(s) {
-    // only factories covered by wires, and only if enough energy
-    const owned = [];
-    for (const f of factories) {
-      for (let i=0;i<(s.facLevels[f.id]||0);i++) owned.push(f);
+
+  function gridStatsFrom(s) {
+    let genRate = 0;
+    for (const idx in s.cells) {
+      const c = s.cells[idx];
+      if (!c) continue;
+      const def = BUILD_DEFS[c.type];
+      if (def) genRate += def.gen || 0;
     }
-    const active = owned.slice(0, s.wires);
-    const eUse = active.reduce((sum,f)=> sum + f.energyUse, 0);
-    if (energyPerSecFrom(s) < eUse) return 0; // not enough energy -> no income
-    return active.reduce((sum,f)=> sum + f.orePerSec, 0);
+    return { genRate, loadNow: loadFrom(s) };
   }
-  function indMinerRateFrom(s) { return IND_MINER_BASE_RATE * (s.indMinerLevel||0); }
+  // Нагрузка = потребление заводов, которые через связи достигают генератора.
+  function loadFrom(s) {
+    // граф связей
+    const adj = {};
+    for (const idx in s.cells) adj[idx] = [];
+    for (const {a,b} of s.links) {
+      if (!s.cells[a] || !s.cells[b]) continue;
+      adj[a].push(b);
+      adj[b].push(a);
+    }
+    // источники = генераторы
+    const sources = Object.keys(s.cells).filter(i => s.cells[i].type === 'generator');
+    // BFS от источников; трансформаторы не являются источниками, но пропускают
+    const powered = new Set();
+    const queue = [...sources];
+    while (queue.length) {
+      const cur = queue.shift();
+      if (powered.has(cur)) continue;
+      powered.add(cur);
+      for (const nb of (adj[cur]||[])) {
+        if (!powered.has(nb)) queue.push(nb);
+      }
+    }
+    let load = 0;
+    for (const idx in s.cells) {
+      const c = s.cells[idx];
+      if (c.type === 'factory' && powered.has(idx)) {
+        load += BUILD_DEFS.factory.use;
+      }
+    }
+    return load;
+  }
+  function capacityFrom(s) {
+    let cap = 0;
+    // базовый лимит + трансформаторы
+    for (const idx in s.cells) {
+      const c = s.cells[idx];
+      if (!c) continue;
+      const def = BUILD_DEFS[c.type];
+      if (def) cap += def.capacity || 0;
+    }
+    return cap;
+  }
+  function factoryOreRateFrom(s) {
+    // Доход всех заводов, подключённых к сети (через связи от генераторов)
+    const powered = new Set();
+    const adj = {};
+    for (const idx in s.cells) adj[idx] = [];
+    for (const {a,b} of s.links) {
+      if (!s.cells[a] || !s.cells[b]) continue;
+      adj[a].push(b); adj[b].push(a);
+    }
+    const sources = Object.keys(s.cells).filter(i => s.cells[i].type === 'generator');
+    const q = [...sources];
+    while (q.length) {
+      const cur = q.shift();
+      if (powered.has(cur)) continue;
+      powered.add(cur);
+      for (const nb of adj[cur]) if (!powered.has(nb)) q.push(nb);
+    }
+    let ore = 0;
+    for (const idx in s.cells) {
+      const c = s.cells[idx];
+      if (c.type === 'factory' && powered.has(idx)) ore += BUILD_DEFS.factory.ore;
+    }
+    return ore;
+  }
+  function indMinerRateFrom(s) { return 2 * (s.indMinerLevel||0); }
   function indMinerCost(s) {
-    return Math.floor(IND_MINER_BASE_COST * Math.pow(IND_MINER_GROWTH, s.indMinerLevel||0));
+    return Math.floor(20000 * Math.pow(1.6, s.indMinerLevel||0));
   }
   function logEvent(text) {
     state.log.unshift({ t: Date.now(), text });
     state.log = state.log.slice(0, 20);
   }
 
-  /* ---------------- Render ---------------- */
+  /* ================= Render ================= */
   function render() {
-    // Chapter 1
+    // ch1
     $('oreCount').textContent = fmt(state.ore);
     $('perClick').textContent = fmt(clickPower());
     $('perSecond').textContent = fmt(cps());
 
-    const tierIndex = currentTier();
-    const tier = oreTiers[tierIndex];
-    const requirement = requirementForTier(tierIndex);
-    const progress = tierIndex === oreTiers.length - 1
-      ? 100
-      : Math.min(100, (state.tierEarned / requirement) * 100);
+    const ti = currentTier();
+    const tier = oreTiers[ti];
+    const req = requirementForTier(ti);
+    const progress = ti === MAX_TIER_INDEX ? 100 : Math.min(100, (state.tierEarned / req) * 100);
 
-    $('depth').textContent = String(tierIndex + 1).padStart(2,'0');
+    $('depth').textContent = String(ti + 1).padStart(2, '0');
     $('oreName').textContent = tier.name;
     $('oreDescription').textContent = tier.description;
-    $('tierProgress').textContent = tierIndex === oreTiers.length - 1
+    $('tierProgress').textContent = ti === MAX_TIER_INDEX
       ? 'MAX'
-      : `${fmt(state.tierEarned)} / ${fmt(requirement)} ORE`;
+      : `${fmt(state.tierEarned)} / ${fmt(req)} ORE`;
     $('tierProgressBar').style.width = progress + '%';
-    $('tierNumber').textContent = `${tierIndex + 1} / 15`;
+    $('tierNumber').textContent = `${ti + 1} / 15`;
     $('oreSvg').style.setProperty('--ore-color', tier.color);
-    $('oreSvg').style.filter = `drop-shadow(0 18px 13px #0002) grayscale(${tierIndex === 0 ? 1 : 0})`;
+    $('oreSvg').style.filter = `drop-shadow(0 18px 13px #0002) grayscale(${ti === 0 ? 1 : 0})`;
     $('oreSvg').setAttribute('aria-label', tier.name);
     $('combo').textContent = 'x' + combo.toFixed(1);
-    $('sessionNumber').textContent = String(state.depth).padStart(2,'0');
+    $('sessionNumber').textContent = String(state.depth).padStart(2, '0');
 
-    const owned = Object.values(state.levels).reduce((a,b)=>a+b,0);
-    $('upgradeCount').textContent = owned + ' УРОВНЕЙ';
+    const ownedLevels = Object.values(state.levels).reduce((a,b)=>a+b,0);
+    $('upgradeCount').textContent = ownedLevels + ' УРОВНЕЙ';
     $('upgradeList').innerHTML = upgrades.map(u => {
       const price = cost(u), can = state.ore >= price, level = state.levels[u.id];
       return `<article class="upgrade">
@@ -223,168 +297,250 @@
       </article>`;
     }).join('');
 
-    // Chapter 2 visibility
     const unlocked = chapter2Unlocked();
-    const chapter2 = $('chapter2');
-    chapter2.hidden = !unlocked;
+    $('chapter2').hidden = !unlocked;
     if (!unlocked) return;
-
     renderChapter2();
   }
 
   function renderChapter2() {
-    // Energy
-    const eRate = energyPerSec();
-    const eUse = energyUseFrom(state);
+    // Стоимости инструментов
+    $('toolGenCost').textContent = fmt(BUILD_DEFS.generator.cost);
+    $('toolTrCost').textContent = fmt(BUILD_DEFS.transformer.cost);
+    $('toolFacCost').textContent = fmt(BUILD_DEFS.factory.cost);
+    $('toolWireCost').textContent = fmt(WIRE_COST);
+
+    // Сетка
+    const grid = $('grid');
+    grid.innerHTML = '';
+    for (let i = 0; i < GRID_SIZE; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.idx = i;
+      const c = state.cells[i];
+      if (c) {
+        cell.classList.add('occupied', 'type-' + c.type);
+        cell.innerHTML = `<span>${BUILD_DEFS[c.type].icon}</span><span class="cell-level">ур.${c.level||1}</span>`;
+      }
+      if (pendingLinkFrom === i) cell.classList.add('link-source');
+      grid.append(cell);
+    }
+
+    // Связи (линии)
+    const svg = $('gridLinks');
+    svg.innerHTML = '';
+    const gridRect = grid.getBoundingClientRect();
+    svg.setAttribute('viewBox', `0 0 ${gridRect.width} ${gridRect.height}`);
+    const stats = gridStatsFrom(state);
+    const overloaded = stats.loadNow > capacityFrom(state);
+
+    for (const {a,b} of state.links) {
+      const ca = grid.children[a], cb = grid.children[b];
+      if (!ca || !cb) continue;
+      const ra = ca.getBoundingClientRect();
+      const rb = cb.getBoundingClientRect();
+      const x1 = ra.left + ra.width/2 - gridRect.left;
+      const y1 = ra.top + ra.height/2 - gridRect.top;
+      const x2 = rb.left + rb.width/2 - gridRect.left;
+      const y2 = rb.top + rb.height/2 - gridRect.top;
+      const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+      line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+      if (overloaded) line.classList.add('overloaded');
+      svg.append(line);
+    }
+
+    // Энергия / нагрузка
+    const eRate = stats.genRate;
+    const loadNow = stats.loadNow;
+    const loadMax = capacityFrom(state);
     $('energyCount').textContent = fmt(state.energy);
     $('energyPerSec').textContent = fmt(eRate);
+    $('loadNow').textContent = fmt(loadNow);
+    $('loadMax').textContent = fmt(loadMax);
     $('energyBar').style.width = Math.min(100, (state.energy / state.energyCap) * 100) + '%';
-    $('factoryIncome').textContent = fmt(factoryIncomeFrom(state));
-    $('indCount').textContent = `${activeFactoryCount(state)} / ${factories.reduce((s,f)=>s+(state.facLevels[f.id]||0),0)} АКТИВНО`;
+    $('factoryIncome').textContent = fmt(factoryOreRateFrom(state));
+    $('energyBar').style.background = (loadNow > loadMax) ? '#b33' : '#171717';
+    $('overloadBanner').hidden = !(loadNow > loadMax);
+
+    // Промышленный шахтёр
+    const price = indMinerCost(state);
     $('indMinerLevel').textContent = state.indMinerLevel;
     $('indMinerRate').textContent = fmt(indMinerRateFrom(state));
-    const indCost = indMinerCost(state);
-    $('indMinerPrice').textContent = fmt(indCost);
-    $('indMinerBuy').disabled = state.ore < indCost;
-    $('indMinerBuy').querySelector('.buy-price').textContent = fmt(indCost) + ' ◈';
+    $('indMinerPrice').textContent = fmt(price);
+    $('indMinerBuy').disabled = state.ore < price;
+    $('indMinerBuy').querySelector('.buy-price').textContent = fmt(price) + ' ◈';
 
-    // Buildings list: generators + factories + wire
-    const items = [];
-    for (const g of generators) {
-      items.push({
-        id: g.id, type:'gen', icon:g.icon, name:g.name, desc:g.desc,
-        level: state.genLevels[g.id]||0, price: g.cost, currency:'ORE'
-      });
-    }
-    for (const f of factories) {
-      items.push({
-        id: f.id, type:'fac', icon:f.icon, name:f.name, desc:f.desc,
-        level: state.facLevels[f.id]||0, price: f.cost, currency:'ORE'
-      });
-    }
-    items.push({
-      id:'wire', type:'wire', icon:'〰', name:'Провод', desc:'Соединяет один завод с сетью',
-      level: state.wires, price: WIRE_COST, currency:'ORE'
-    });
-
-    $('indList').innerHTML = items.map(it => {
-      const can = state.ore >= it.price;
-      const badge = it.type === 'wire'
-        ? `<div class="upgrade-level">ПРОВОДОВ: ${it.level}</div>`
-        : `<div class="upgrade-level">УРОВЕНЬ ${it.level}</div>`;
-      return `<article class="upgrade">
-        <div class="upgrade-icon">${it.icon}</div>
-        <div><div class="upgrade-name">${it.name}</div><div class="upgrade-desc">${it.desc}</div>${badge}</div>
-        <button class="buy-button" data-ind="${it.id}" ${can?'':'disabled'}>КУПИТЬ<span class="buy-price">${fmt(it.price)} ◈</span></button>
-      </article>`;
-    }).join('');
-
-    // Log
+    // Лог
     $('indLog').innerHTML = state.log.length
       ? state.log.map(e => `<p class="ind-log-line">• ${e.text}</p>`).join('')
       : '<p class="ind-desc">События индустриализации появятся здесь.</p>';
-
-    // Warn if not enough energy
-    if (eUse > eRate) {
-      $('energyBar').style.background = '#b33';
-    } else {
-      $('energyBar').style.background = '#171717';
-    }
   }
 
-  /* ---------------- Chapter 1 actions ---------------- */
+  /* ================= Chapter 1 actions ================= */
   function spawnFloat(x,y,amount) {
     const layer = $('floatingLayer');
-    const text = document.createElement('span');
-    text.className = 'float-text'; text.textContent = '+' + fmt(amount);
-    text.style.left = x + 'px'; text.style.top = y + 'px'; layer.append(text);
-    for(let i=0;i<5;i++){
-      const chip=document.createElement('i'); chip.className='float-chip';
-      chip.style.left=x+'px'; chip.style.top=y+'px';
-      chip.style.setProperty('--dx',(Math.random()*110-55)+'px');
-      chip.style.setProperty('--dy',(Math.random()*-105-15)+'px');
-      layer.append(chip); setTimeout(()=>chip.remove(),800);
+    const t = document.createElement('span');
+    t.className = 'float-text'; t.textContent = '+' + fmt(amount);
+    t.style.left = x + 'px'; t.style.top = y + 'px'; layer.append(t);
+    for (let i=0;i<5;i++) {
+      const chip = document.createElement('i');
+      chip.className = 'float-chip';
+      chip.style.left = x + 'px'; chip.style.top = y + 'px';
+      chip.style.setProperty('--dx', (Math.random()*110-55)+'px');
+      chip.style.setProperty('--dy', (Math.random()*-105-15)+'px');
+      layer.append(chip);
+      setTimeout(()=>chip.remove(), 800);
     }
-    setTimeout(()=>text.remove(),900);
+    setTimeout(()=>t.remove(), 900);
   }
 
   function mine(event) {
-    const now=Date.now();
-    combo = now-lastClick < 650 ? Math.min(3, combo + .2) : 1;
-    lastClick=now;
+    const now = Date.now();
+    combo = now - lastClick < 650 ? Math.min(3, combo + .2) : 1;
+    lastClick = now;
     const amount = clickPower() * combo;
-    const tierBefore = currentTier();
+    const before = currentTier();
     addEarnings(amount);
-    state.minedClicks = (state.minedClicks || 0) + 1;
-    const tierAfter = currentTier();
-    const rect=$('mineStage').getBoundingClientRect();
-    const x=(event.clientX || rect.left+rect.width/2)-rect.left;
-    const y=(event.clientY || rect.top+rect.height/2)-rect.top;
-    spawnFloat(x,y,amount);
-    if (tierAfter > tierBefore) {
+    state.minedClicks = (state.minedClicks||0) + 1;
+    const after = currentTier();
+
+    const rect = $('mineStage').getBoundingClientRect();
+    const x = (event.clientX || rect.left + rect.width/2) - rect.left;
+    const y = (event.clientY || rect.top + rect.height/2) - rect.top;
+    spawnFloat(x, y, amount);
+
+    if (after > before) {
       const notice = document.createElement('div');
       notice.className = 'tier-unlock';
-      notice.innerHTML = `<span>НОВАЯ РУДА</span><strong>${oreTiers[tierAfter].name}</strong>`;
+      notice.innerHTML = `<span>НОВАЯ РУДА</span><strong>${oreTiers[after].name}</strong>`;
       $('mineStage').append(notice);
-      setTimeout(() => notice.remove(), 1900);
-      if (tierAfter === CHAPTER2_UNLOCK_TIER) {
-        logEvent('Открыта глава 2: Индустриализация');
-      }
+      setTimeout(()=>notice.remove(), 1900);
+      if (after === CHAPTER2_UNLOCK_TIER) logEvent('Открыта глава 2: Индустриализация');
     }
-    $('mineButton').animate([{transform:'scale(1)'},{transform:'scale(.92)'},{transform:'scale(1)'}],{duration:130});
+    $('mineButton').animate([{transform:'scale(1)'},{transform:'scale(.92)'},{transform:'scale(1)'}], {duration:130});
     render();
   }
 
-  $('mineButton').addEventListener('click',mine);
+  $('mineButton').addEventListener('click', mine);
 
-  $('upgradeList').addEventListener('click',e=>{
-    const button=e.target.closest('[data-buy]'); if(!button)return;
-    const u=upgrades.find(item=>item.id===button.dataset.buy), price=cost(u);
-    if(state.ore<price)return;
-    state.ore-=price; state.levels[u.id]++;
+  $('upgradeList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-buy]'); if (!btn) return;
+    const u = upgrades.find(x => x.id === btn.dataset.buy);
+    const price = cost(u);
+    if (state.ore < price) return;
+    state.ore -= price; state.levels[u.id]++;
     render(); save();
   });
 
-  $('resetBtn').addEventListener('click',()=>{
-    if(!confirm('Сбросить весь прогресс? Это действие нельзя отменить.'))return;
-    state={
-      ...initial,
-      levels:{...initial.levels},
-      genLevels:{...initial.genLevels},
-      facLevels:{...initial.facLevels},
-      log:[]
-    };
-    combo=1; save(); render();
+  $('resetBtn').addEventListener('click', () => {
+    if (!confirm('Сбросить весь прогресс? Это действие нельзя отменить.')) return;
+    state = {...initial, levels:{...initial.levels}, cells:{}, links:[], log:[]};
+    combo = 1; selectedTool = null; pendingLinkFrom = null;
+    save(); render();
   });
 
-  /* ---------------- Chapter 2 actions ---------------- */
-  $('indList').addEventListener('click', e => {
-    const btn = e.target.closest('[data-ind]'); if (!btn) return;
-    const id = btn.dataset.ind;
-    if (id === 'wire') {
-      if (state.ore < WIRE_COST) return;
-      state.ore -= WIRE_COST;
-      state.wires++;
-      logEvent('Проложен новый провод');
-    } else {
-      const g = generators.find(x => x.id === id);
-      const f = factories.find(x => x.id === id);
-      if (g) {
-        if (state.ore < g.cost) return;
-        state.ore -= g.cost;
-        state.genLevels[g.id] = (state.genLevels[g.id]||0) + 1;
-        state.energyCap += g.energy * 10;
-        logEvent(`Построен: ${g.name}`);
-      } else if (f) {
-        if (state.ore < f.cost) return;
-        state.ore -= f.cost;
-        state.facLevels[f.id] = (state.facLevels[f.id]||0) + 1;
-        logEvent(`Построен: ${f.name}`);
+  /* ================= Chapter 2 actions (grid) ================= */
+  // Выбор инструмента
+  document.querySelectorAll('.tool-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tool = btn.dataset.tool;
+      document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('active', b === btn));
+      selectedTool = (selectedTool === tool) ? null : tool;
+      if (selectedTool === null) btn.classList.remove('active');
+      pendingLinkFrom = null;
+      if (selectedTool === 'wire') {
+        $('gridHint').textContent = 'Кликни по первой постройке, затем по второй, чтобы проложить провод.';
+      } else if (selectedTool === 'sell') {
+        $('gridHint').textContent = 'Кликни по постройке, чтобы снести (возврат 50%).';
+      } else if (selectedTool) {
+        $('gridHint').textContent = `Кликни по пустой ячейке, чтобы поставить: ${BUILD_DEFS[selectedTool].label}.`;
+      } else {
+        $('gridHint').textContent = 'Выбери инструмент и кликни по ячейке.';
       }
-    }
-    render(); save();
+      renderChapter2();
+    });
   });
 
+  // Клик по сетке
+  $('grid').addEventListener('click', e => {
+    const cell = e.target.closest('.cell'); if (!cell) return;
+    const idx = Number(cell.dataset.idx);
+    const existing = state.cells[idx];
+
+    // Провод
+    if (selectedTool === 'wire') {
+      if (!existing) { $('gridHint').textContent = 'Провод можно проложить только между постройками.'; return; }
+      if (pendingLinkFrom === null) {
+        pendingLinkFrom = idx;
+        $('gridHint').textContent = 'Выбрана первая точка. Кликни по второй постройке.';
+        renderChapter2();
+        return;
+      }
+      if (pendingLinkFrom === idx) {
+        pendingLinkFrom = null;
+        $('gridHint').textContent = 'Отменено. Кликни по первой постройке.';
+        renderChapter2();
+        return;
+      }
+      // проверить, нет ли уже связи
+      const dup = state.links.some(l =>
+        (l.a === pendingLinkFrom && l.b === idx) || (l.a === idx && l.b === pendingLinkFrom)
+      );
+      if (dup) {
+        $('gridHint').textContent = 'Эти постройки уже соединены.';
+        pendingLinkFrom = null;
+        renderChapter2();
+        return;
+      }
+      if (state.ore < WIRE_COST) {
+        $('gridHint').textContent = 'Недостаточно ORE для провода.';
+        return;
+      }
+      state.ore -= WIRE_COST;
+      state.links.push({ a: pendingLinkFrom, b: idx });
+      logEvent('Проложен провод');
+      pendingLinkFrom = null;
+      $('gridHint').textContent = 'Провод проложен. Выбери следующую пару.';
+      render(); save();
+      return;
+    }
+
+    // Снос
+    if (selectedTool === 'sell') {
+      if (!existing) return;
+      const def = BUILD_DEFS[existing.type];
+      const refund = Math.floor(def.cost * 0.5);
+      state.ore += refund;
+      delete state.cells[idx];
+      state.links = state.links.filter(l => l.a !== idx && l.b !== idx);
+      logEvent(`Снесено: ${def.label} (возврат ${fmt(refund)} ORE)`);
+      render(); save();
+      return;
+    }
+
+    // Постройка
+    if (selectedTool && BUILD_DEFS[selectedTool]) {
+      if (existing) { $('gridHint').textContent = 'Ячейка занята.'; return; }
+      const def = BUILD_DEFS[selectedTool];
+      if (state.ore < def.cost) {
+        $('gridHint').textContent = 'Недостаточно ORE.';
+        return;
+      }
+      state.ore -= def.cost;
+      state.cells[idx] = { type: selectedTool, level: 1 };
+      logEvent(`Построено: ${def.label}`);
+      render(); save();
+      return;
+    }
+
+    // Без инструмента — просто подсветить
+    if (existing) {
+      $('gridHint').textContent = `${BUILD_DEFS[existing.type].label} (ур. ${existing.level})`;
+    }
+  });
+
+  // Кнопка улучшения шахтёра
   $('indMinerBuy').addEventListener('click', () => {
     const price = indMinerCost(state);
     if (state.ore < price) return;
@@ -394,29 +550,56 @@
     render(); save();
   });
 
-  /* ---------------- Game loop ---------------- */
+  /* ================= Game loop ================= */
+  let overloadCheckAccum = 0;
   setInterval(() => {
-    // Chapter 1 idle
-    const income = cps();
-    if (income > 0) addEarnings(income / 4);
+    // ch1 idle
+    if (cps() > 0) addEarnings(cps() / 4);
 
-    // Chapter 2 idle
     if (chapter2Unlocked()) {
-      const eRate = energyPerSec();
-      const eUse = energyUseFrom(state);
-      if (eRate > 0) {
-        state.energy = Math.min(state.energyCap, state.energy + eRate / 4);
-      }
-      // factories only earn if energy is sufficient
-      if (eRate >= eUse) {
-        const oIncome = factoryIncomeFrom(state) / 4;
-        if (oIncome > 0) addEarnings(oIncome);
-      }
-      // industrial miner always mines ORE (chapter 1 currency)
-      const mIncome = indMinerRateFrom(state) / 4;
-      if (mIncome > 0) addEarnings(mIncome);
-    }
+      const stats = gridStatsFrom(state);
+      const cap = capacityFrom(state);
+      const overloaded = stats.loadNow > cap;
 
+      // накопление энергии (генерация)
+      if (stats.genRate > 0) {
+        state.energy = Math.min(state.energyCap, state.energy + stats.genRate / 4);
+      }
+      // доход с заводов только если нет перегрузки и энергия есть
+      if (!overloaded && state.energy > 0) {
+        const oRate = factoryOreRateFrom(state);
+        if (oRate > 0) {
+          addEarnings(oRate / 4);
+          state.energy = Math.max(0, state.energy - Math.min(stats.loadNow/4, state.energy));
+        }
+      }
+      // промышленный шахтёр
+      if (indMinerRateFrom(state) > 0) addEarnings(indMinerRateFrom(state) / 4);
+
+      // Перегрузка: раз в секунду шанс взорвать трансформатор/завод
+      if (overloaded) {
+        overloadCheckAccum += 0.25;
+        if (overloadCheckAccum >= 1) {
+          overloadCheckAccum = 0;
+          if (Math.random() < 0.45) {
+            // взрываем случайную постройку, которая не генератор
+            const candidates = Object.keys(state.cells).filter(i => {
+              const t = state.cells[i].type;
+              return t === 'factory' || t === 'transformer';
+            });
+            if (candidates.length) {
+              const pick = candidates[Math.floor(Math.random() * candidates.length)];
+              const def = BUILD_DEFS[state.cells[pick].type];
+              delete state.cells[pick];
+              state.links = state.links.filter(l => l.a !== pick && l.b !== pick);
+              logEvent(`💥 Перегрузка! Взорван ${def.label}.`);
+            }
+          }
+        }
+      } else {
+        overloadCheckAccum = 0;
+      }
+    }
     render();
   }, 250);
 
