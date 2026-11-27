@@ -48,21 +48,26 @@
     </section>
 
     <section class="ind-layout-full">
-      <aside class="ind-panel mech-panel">
-        <div class="panel-heading">
-          <div><p class="eyebrow">00 / MECHANISMS</p><h2>Механизмы</h2></div>
-        </div>
-        <div class="mech-filter-tabs" id="mechFilterTabs">
-          <button class="mech-tab active" data-filter="all">Все</button>
-          <button class="mech-tab" data-filter="generator">♨</button>
-          <button class="mech-tab" data-filter="transformer">⚡</button>
-          <button class="mech-tab" data-filter="factory">▤</button>
-          <button class="mech-tab" data-filter="road">═</button>
-          <button class="mech-tab" data-filter="car">🚚</button>
-        </div>
-        <div class="mech-list" id="mechList"></div>
-        <div class="tip"><span class="tip-icon">↗</span><span>Купи механизм, затем нажми «Поставить» и кликни по пустой ячейке.</span></div>
-      </aside>
+      <aside class="ind-panel mech-panel" id="mechPanel">
+  <div class="panel-heading">
+    <div><p class="eyebrow">00 / MECHANISMS</p><h2>Механизмы</h2></div>
+    <button class="mech-toggle" id="mechToggle" aria-expanded="false" aria-controls="mechBody" title="Свернуть/развернуть">
+      <span class="mech-toggle-icon">▾</span>
+    </button>
+  </div>
+  <div class="mech-body" id="mechBody">
+    <div class="mech-filter-tabs" id="mechFilterTabs">
+      <button class="mech-tab active" data-filter="all">Все</button>
+      <button class="mech-tab" data-filter="generator">♨</button>
+      <button class="mech-tab" data-filter="transformer">⚡</button>
+      <button class="mech-tab" data-filter="factory">▤</button>
+      <button class="mech-tab" data-filter="road">═</button>
+      <button class="mech-tab" data-filter="car">🚚</button>
+    </div>
+    <div class="mech-list" id="mechList"></div>
+    <div class="tip"><span class="tip-icon">↗</span><span>Купи механизм, затем нажми «Поставить» и кликни по пустой ячейке.</span></div>
+  </div>
+</aside>
 
       <div class="ind-panel">
         <div class="panel-heading">

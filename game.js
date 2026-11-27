@@ -126,7 +126,8 @@
     indMinerLevel:0, overloadTimer:0,
     log:[],
     chapter2Seen:false,
-    inv:{}
+    inv:{},
+    giftsClaimed:{}
   };
 
   let state = load();
@@ -162,8 +163,6 @@
           inv:   raw.inv   && typeof raw.inv   === 'object' ? raw.inv   : {},
           log: Array.isArray(raw.log) ? raw.log.slice(0,20) : []
         };
-
-        // Миграция links: массив [{a,b}] -> объект {"a-b": true}
         if (Array.isArray(raw.links)) {
           s.links = {};
           for (const l of raw.links) {
@@ -173,14 +172,9 @@
             }
           }
         }
-
-        // Миграция cells: {type:'generator'} -> {mechId:'gen_steam'}
         const OLD_TYPE_TO_MECH = {
-          generator: 'gen_steam',
-          transformer: 'tr_small',
-          factory: 'fac_basic',
-          road: 'road',
-          car: 'car'
+          generator: 'gen_steam', transformer: 'tr_small',
+          factory: 'fac_basic',   road: 'road', car: 'car'
         };
         for (const idx in s.cells) {
           const c = s.cells[idx];
@@ -189,6 +183,7 @@
             delete c.type;
           }
         }
+        if (!s.giftsClaimed || typeof s.giftsClaimed !== 'object') s.giftsClaimed = {};
 
         if (raw.tierIndex == null) s.tierIndex = Math.min(MAX_TIER_INDEX, Math.floor((raw.minedClicks||0)/100));
         if (raw.tierEarned == null) s.tierEarned = 0;
@@ -212,7 +207,7 @@
         return s;
       }
     } catch(e) { console.warn('Save load failed', e); }
-    return { ...initial, levels:{...initial.levels}, cells:{}, links:{}, cars:{}, inv:{}, log:[] };
+    return { ...initial, levels:{...initial.levels}, cells:{}, links:{}, cars:{}, inv:{}, log:[], giftsClaimed:{} };
   }
   function save() {
     state.last = Date.now();
@@ -250,11 +245,9 @@
   function chapter2Unlocked() { return currentTier() >= CHAPTER2_UNLOCK_TIER; }
   function cellKind(s, idx) {
     const c = s.cells[idx]; if (!c) return null;
-    const def = ALL_MECH[c.mechId || c.type]; // запас на старый формат
+    const def = ALL_MECH[c.mechId || c.type];
     return def ? def.kind : null;
   }
-
-  // ВАЖНО: индексы — строки, чтобы совпадали с ключами cells
   function linksAdj(s) {
     const adj = {};
     for (const idx in s.cells) adj[idx] = [];
@@ -267,7 +260,6 @@
     }
     return adj;
   }
-
   function poweredSetFrom(s) {
     const adj = linksAdj(s);
     const sources = Object.keys(s.cells).filter(i => cellKind(s, i) === 'generator');
@@ -281,7 +273,6 @@
     }
     return powered;
   }
-
   function loadFrom(s) {
     const powered = poweredSetFrom(s);
     let load = 0;
@@ -293,7 +284,6 @@
     }
     return load;
   }
-
   function capacityFrom(s) {
     let cap = 0;
     for (const idx in s.cells) {
@@ -304,7 +294,6 @@
     }
     return cap;
   }
-
   function factoryOreRateFrom(s) {
     const powered = poweredSetFrom(s);
     let ore = 0;
@@ -316,7 +305,6 @@
     }
     return ore;
   }
-
   function gridStatsFrom(s) {
     let genRate = 0;
     for (const idx in s.cells) {
@@ -327,7 +315,6 @@
     }
     return { genRate, loadNow: loadFrom(s) };
   }
-
   function countCars(s) {
     let n = 0;
     for (const idx in s.cells) if (cellKind(s, idx) === 'car') n++;
@@ -363,7 +350,8 @@
   /* ================= Render ================= */
   function render() {
     if (PAGE === 'mine') renderMine();
-    else renderIndustry();
+    else if (PAGE === 'industry') renderIndustry();
+    else if (PAGE === 'gifts') renderGifts();
   }
 
   function renderMine() {
@@ -472,11 +460,8 @@
     const html = groups.map(g => {
       let items = g.items;
       if (mechFilter !== 'all') {
-        if (g.kind === 'transport') {
-          items = items.filter(it => it.kind === mechFilter);
-        } else if (g.kind !== mechFilter) {
-          items = [];
-        }
+        if (g.kind === 'transport') items = items.filter(it => it.kind === mechFilter);
+        else if (g.kind !== mechFilter) items = [];
       }
       if (!items.length) return '';
       return `<div class="mech-group-title">${g.title}</div>` +
@@ -578,6 +563,47 @@
     layer.innerHTML = html;
   }
 
+  /* ================= Gift Market ================= */
+  const GIFT_ICON = `<svg viewBox="0 0 32 32" fill="none">
+    <path d="M4 12h24v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V12z" fill="#ffffffcc"/>
+    <path d="M2 8h28v6H2z" fill="#ffffffdd"/>
+    <path d="M16 8v22" stroke="#00000033" stroke-width="2"/>
+    <path d="M16 8c-3 0-6-1-6-4s5-3 6 4c1-7 6-7 6-4s-3 4-6 4z" fill="#ffffffaa"/>
+  </svg>`;
+
+  function renderGifts() {
+    if (PAGE !== 'gifts') return;
+
+    const setText = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+
+    setText('oreCount', fmt(state.ore));
+    setText('depthMini', String(currentTier() + 1).padStart(2, '0'));
+
+    const grid = $('giftGrid'); if (!grid) return;
+    const countEl = $('giftCount');
+    const miniEl = $('giftCountMini');
+
+    const claimed = state.giftsClaimed || {};
+    const claimedCount = Object.keys(claimed).filter(k => claimed[k]).length;
+    if (countEl) countEl.textContent = claimedCount + ' / ' + oreTiers.length;
+    if (miniEl) miniEl.textContent = claimedCount + ' / ' + oreTiers.length;
+
+    grid.innerHTML = oreTiers.map((tier, i) => {
+      const price = TIER_REQUIREMENTS[i];
+      const isClaimed = !!claimed[i];
+      const can = !isClaimed && state.ore >= price;
+      const btnLabel = isClaimed ? '✓ ПОЛУЧЕНО' : 'ЗАБРАТЬ';
+      const btnClass = isClaimed ? 'gift-buy claimed' : 'gift-buy';
+      return `<div class="gift-card${isClaimed ? ' claimed' : ''}" style="--gift-color:${tier.color}">
+        <div class="gift-icon">${GIFT_ICON}</div>
+        <div class="gift-name">${tier.name}</div>
+        <div class="gift-desc">${tier.description}</div>
+        <div class="gift-price">ЦЕНА: <b>${fmt(price)}</b> ◈</div>
+        <button class="${btnClass}" data-gift="${i}" ${isClaimed ? 'disabled' : (can ? '' : 'disabled')}>${btnLabel}</button>
+      </div>`;
+    }).join('');
+  }
+
   /* ================= Mining action ================= */
   function spawnFloat(x,y,amount) {
     const layer = $('floatingLayer'); if (!layer) return;
@@ -666,7 +692,6 @@
         renderIndustry();
         return;
       }
-
       const buyBtn = e.target.closest('[data-mech]');
       if (buyBtn) {
         const id = buyBtn.dataset.mech;
@@ -698,13 +723,9 @@
         pendingLinkFrom = null;
         const hint = $('gridHint');
         if (!hint) return;
-        if (selectedTool === 'wire') {
-          hint.textContent = 'Кликни по первой постройке, затем по второй, чтобы проложить провод.';
-        } else if (selectedTool === 'sell') {
-          hint.textContent = 'Кликни по постройке, чтобы снести (возврат 50%).';
-        } else {
-          hint.textContent = 'Выбери механизм → «Поставить» → кликни по ячейке.';
-        }
+        if (selectedTool === 'wire') hint.textContent = 'Кликни по первой постройке, затем по второй, чтобы проложить провод.';
+        else if (selectedTool === 'sell') hint.textContent = 'Кликни по постройке, чтобы снести (возврат 50%).';
+        else hint.textContent = 'Выбери механизм → «Поставить» → кликни по ячейке.';
         renderIndustry();
       });
     });
@@ -712,7 +733,7 @@
     const gridEl = $('grid');
     if (gridEl) gridEl.addEventListener('click', e => {
       const cell = e.target.closest('.cell'); if (!cell) return;
-      const idx = cell.dataset.idx; // строка!
+      const idx = cell.dataset.idx;
       const existing = state.cells[idx];
       const hint = $('gridHint');
 
@@ -794,11 +815,27 @@
     });
   }
 
+  if (PAGE === 'gifts') {
+    const giftGrid = $('giftGrid');
+    if (giftGrid) giftGrid.addEventListener('click', e => {
+      const btn = e.target.closest('[data-gift]'); if (!btn) return;
+      const idx = Number(btn.dataset.gift);
+      if (!state.giftsClaimed) state.giftsClaimed = {};
+      if (state.giftsClaimed[idx]) return;
+      const price = TIER_REQUIREMENTS[idx];
+      if (state.ore < price) return;
+      state.ore -= price;
+      state.giftsClaimed[idx] = true;
+      logEvent(`Получен подарок: ${oreTiers[idx].name}`);
+      render(); save();
+    });
+  }
+
   const resetBtn = $('resetBtn');
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
       if (!confirm('Сбросить весь прогресс? Это действие нельзя отменить.')) return;
-      state = { ...initial, levels:{...initial.levels}, cells:{}, links:{}, cars:{}, inv:{}, log:[] };
+      state = { ...initial, levels:{...initial.levels}, cells:{}, links:{}, cars:{}, inv:{}, log:[], giftsClaimed:{} };
       combo = 1; selectedTool = null; pendingLinkFrom = null;
       save(); render();
     });
@@ -819,8 +856,6 @@
       if (stats.genRate > 0) {
         state.energy = Math.min(state.energyCap, state.energy + stats.genRate / 4);
       }
-
-      // Доход с заводов — без блокировки по перегрузке
       if (state.energy > 0) {
         const oRate = factoryOreRateFrom(state);
         if (oRate > 0) {

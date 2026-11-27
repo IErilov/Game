@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f5">
+  <title>Number Miner — Маркет подарков</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="gifts">
+  <main class="app">
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="Number Miner">
+        <span class="brand-mark">N</span>
+        <span>number<span class="brand-light">miner</span></span>
+      </a>
+      <div class="top-meta"><span class="status-dot"></span> GIFT MARKET</div>
+      <nav class="top-nav">
+        <a class="nav-link" href="index.html">Глава 1</a>
+        <a class="nav-link" href="industry.html" id="navIndustry" aria-disabled="true">Глава 2</a>
+        <a class="nav-link active" href="gifts.html">Подарки</a>
+      </nav>
+      <button class="icon-button" id="resetBtn" title="Сбросить прогресс" aria-label="Сбросить прогресс">↻</button>
+    </header>
+
+    <section class="dashboard dashboard-compact">
+      <div class="intro">
+        <p class="eyebrow">GIFT MARKET / TIER COLLECTION</p>
+        <h1>Собирай.<br><span>Коллекционируй.</span></h1>
+        <p class="intro-copy">Каждый подарок — кусочек твоей шахты. Цена подарка равна тому, сколько ORE нужно нафармить для перехода на следующий уровень руды.</p>
+      </div>
+
+      <div class="balance-card">
+        <span class="eyebrow">РУДА</span>
+        <div class="balance-line"><strong id="oreCount">0</strong><span class="ore-unit">ORE</span></div>
+        <div class="balance-bottom">
+          <span>СОБРАНО: <b id="giftCountMini">0 / 15</b></span>
+          <span>ГЛУБИНА: <b id="depthMini">01</b></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="gift-market">
+      <div class="panel-heading">
+        <div><p class="eyebrow">01 / GIFT MARKET</p><h2>Маркет подарков</h2></div>
+        <span class="upgrade-count" id="giftCount">0 / 15</span>
+      </div>
+      <p class="gift-market-desc">Нажми «Забрать», чтобы получить подарок. Цена = сколько нужно нафармить ORE для перехода с этого уровня на следующий. Собранные подарки сохраняются навсегда.</p>
+      <div class="gift-grid" id="giftGrid"></div>
+    </section>
+
+    <footer class="footer"><span>NUMBER MINER <span class="muted">/ GIFTS</span></span><span>PROGRESS SAVED LOCALLY</span></footer>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
