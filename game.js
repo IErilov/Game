@@ -56,7 +56,8 @@
     cells:{}, links:[],
     indMinerLevel:0, overloadTimer:0,
     log:[],
-    chapter2Seen:false
+    chapter2Seen:false,
+    inv:{ generator:0, transformer:0, factory:0 }
   };
 
   let state = load();
@@ -81,6 +82,7 @@
           levels:{...initial.levels, ...raw.levels},
           cells: raw.cells && typeof raw.cells === 'object' ? raw.cells : {},
           links: Array.isArray(raw.links) ? raw.links : [],
+          inv: { ...initial.inv, ...(raw.inv || {}) },
           log: Array.isArray(raw.log) ? raw.log.slice(0,20) : []
         };
         if (raw.tierIndex == null) s.tierIndex = Math.min(MAX_TIER_INDEX, Math.floor((raw.minedClicks||0)/100));
@@ -96,15 +98,16 @@
         if (s.tierIndex >= CHAPTER2_UNLOCK_TIER) {
           const { genRate, loadNow } = gridStatsFrom(s);
           const oRate = factoryOreRateFrom(s);
+          const mult = bonusMultiplier(s);
           s.energy = Math.min(s.energyCap, s.energy + genRate * elapsed);
-          if (loadNow <= capacityFrom(s)) addEarningsTo(s, oRate * elapsed);
+          if (loadNow <= capacityFrom(s)) addEarningsTo(s, oRate * mult * elapsed);
           addEarningsTo(s, indMinerRateFrom(s) * elapsed);
         }
         s.last = Date.now();
         return s;
       }
     } catch(e) { console.warn('Save load failed', e); }
-    return { ...initial, levels:{...initial.levels}, cells:{}, links:[], log:[] };
+    return { ...initial, levels:{...initial.levels}, cells:{}, links:[], inv:{...initial.inv}, log:[] };
   }
   function save() {
     state.last = Date.now();
@@ -180,7 +183,7 @@
     }
     return cap;
   }
-  function factoryOreRateFrom(s) {
+  function poweredSetFrom(s) {
     const adj = {};
     for (const idx in s.cells) adj[idx] = [];
     for (const {a,b} of s.links) {
@@ -196,11 +199,26 @@
       powered.add(cur);
       for (const nb of adj[cur]) if (!powered.has(nb)) q.push(nb);
     }
+    return powered;
+  }
+  function factoryOreRateFrom(s) {
+    const powered = poweredSetFrom(s);
     let ore = 0;
     for (const idx in s.cells) {
       if (s.cells[idx].type === 'factory' && powered.has(idx)) ore += BUILD_DEFS.factory.ore;
     }
     return ore;
+  }
+  // Автоматизация: ×3, если все заводы запитаны, нагрузка ≤ лимита и есть хотя бы один трансформатор
+  function bonusMultiplier(s) {
+    const factories = Object.keys(s.cells).filter(i => s.cells[i].type === 'factory');
+    if (!factories.length) return 1;
+    const powered = poweredSetFrom(s);
+    const allPowered = factories.every(i => powered.has(i));
+    const overloaded = loadFrom(s) > capacityFrom(s);
+    const hasTransformer = Object.keys(s.cells).some(i => s.cells[i].type === 'transformer');
+    if (allPowered && !overloaded && hasTransformer) return 3;
+    return 1;
   }
   function indMinerRateFrom(s) { return 2 * (s.indMinerLevel||0); }
   function indMinerCost(s) { return Math.floor(20000 * Math.pow(1.6, s.indMinerLevel||0)); }
@@ -250,11 +268,9 @@
       </article>`;
     }).join('');
 
-    // Навигация: глава 2
     const navInd = $('navIndustry');
     if (navInd) navInd.setAttribute('aria-disabled', chapter2Unlocked() ? 'false' : 'true');
 
-    // Алерт о новой главе
     if (chapter2Unlocked() && !state.chapter2Seen) {
       $('chapterAlert').hidden = false;
     }
@@ -264,12 +280,15 @@
   function renderIndustry() {
     $('oreCount').textContent = fmt(state.ore);
     $('energyMini').textContent = fmt(state.energy);
-    $('factoryMini').textContent = fmt(factoryOreRateFrom(state));
+    $('bonusMini').textContent = '×' + bonusMultiplier(state);
 
     $('toolGenCost').textContent = fmt(BUILD_DEFS.generator.cost);
     $('toolTrCost').textContent = fmt(BUILD_DEFS.transformer.cost);
     $('toolFacCost').textContent = fmt(BUILD_DEFS.factory.cost);
     $('toolWireCost').textContent = fmt(WIRE_COST);
+
+    // Меню механизмов
+    renderMechList();
 
     // Сетка
     const grid = $('grid');
@@ -314,14 +333,17 @@
     const eRate = stats.genRate;
     const loadNow = stats.loadNow;
     const loadMax = capacityFrom(state);
+    const mult = bonusMultiplier(state);
     $('energyCount').textContent = fmt(state.energy);
     $('energyPerSec').textContent = fmt(eRate);
     $('loadNow').textContent = fmt(loadNow);
     $('loadMax').textContent = fmt(loadMax);
     $('energyBar').style.width = Math.min(100, (state.energy / state.energyCap) * 100) + '%';
     $('factoryIncome').textContent = fmt(factoryOreRateFrom(state));
-    $('energyBar').style.background = (loadNow > loadMax) ? '#b33' : '#171717';
+    $('bonusMult').textContent = '×' + mult;
+    $('energyBar').style.background = (loadNow > loadMax) ? '#b33' : (mult > 1 ? '#1f7a3f' : '#171717');
     $('overloadBanner').hidden = !(loadNow > loadMax);
+    $('bonusBanner').hidden = !(mult > 1);
 
     const price = indMinerCost(state);
     $('indMinerLevel').textContent = state.indMinerLevel;
@@ -333,6 +355,30 @@
     $('indLog').innerHTML = state.log.length
       ? state.log.map(e => `<p class="ind-log-line">• ${e.text}</p>`).join('')
       : '<p class="ind-desc">События индустриализации появятся здесь.</p>';
+  }
+
+  function renderMechList() {
+    const defs = [
+      { key:'generator',   name:'Генератор',      desc:'Даёт +5 ENERGY / сек',       stats:'Генерация +5' },
+      { key:'transformer', name:'Трансформатор',  desc:'Повышает лимит нагрузки +25', stats:'Лимит +25' },
+      { key:'factory',     name:'Завод',          desc:'Даёт +100 ORE / сек, ест 10', stats:'Доход +100 / нагрузка 10' }
+    ];
+    $('mechList').innerHTML = defs.map(d => {
+      const def = BUILD_DEFS[d.key];
+      const owned = state.inv[d.key] || 0;
+      const can = state.ore >= def.cost;
+      return `<div class="mech-item">
+        <div class="mech-item-top">
+          <div class="mech-item-icon type-${d.key}">${def.icon}</div>
+          <div>
+            <div class="mech-item-name">${d.name}</div>
+            <div class="mech-item-desc">${d.desc}</div>
+          </div>
+        </div>
+        <div class="mech-item-stats"><span>${d.stats}</span><span>В наличии: <b>${owned}</b></span></div>
+        <button class="buy-button" data-mech="${d.key}" ${can?'':'disabled'}>КУПИТЬ<span class="buy-price">${fmt(def.cost)} ◈</span></button>
+      </div>`;
+    }).join('');
   }
 
   /* ================= Общие действия ================= */
@@ -392,7 +438,6 @@
       render(); save();
     });
 
-    // Закрыть алерт — запомнить, что видели
     const closeAlert = () => {
       state.chapter2Seen = true;
       $('chapterAlert').hidden = true;
@@ -405,6 +450,18 @@
   }
 
   if (PAGE === 'industry') {
+    // Покупка механизма в меню
+    $('mechList').addEventListener('click', e => {
+      const btn = e.target.closest('[data-mech]'); if (!btn) return;
+      const key = btn.dataset.mech;
+      const def = BUILD_DEFS[key];
+      if (state.ore < def.cost) return;
+      state.ore -= def.cost;
+      state.inv[key] = (state.inv[key] || 0) + 1;
+      logEvent(`Куплен механизм: ${def.label}`);
+      render(); save();
+    });
+
     // Инструменты
     document.querySelectorAll('.tool-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -477,11 +534,14 @@
 
       if (selectedTool && BUILD_DEFS[selectedTool]) {
         if (existing) { $('gridHint').textContent = 'Ячейка занята.'; return; }
-        const def = BUILD_DEFS[selectedTool];
-        if (state.ore < def.cost) { $('gridHint').textContent = 'Недостаточно ORE.'; return; }
-        state.ore -= def.cost;
+        const have = state.inv[selectedTool] || 0;
+        if (have <= 0) {
+          $('gridHint').textContent = 'Нет в наличии — купи механизм в списке слева.';
+          return;
+        }
+        state.inv[selectedTool] = have - 1;
         state.cells[idx] = { type: selectedTool, level: 1 };
-        logEvent(`Построено: ${def.label}`);
+        logEvent(`Установлен: ${BUILD_DEFS[selectedTool].label}`);
         render(); save();
         return;
       }
@@ -501,12 +561,11 @@
     });
   }
 
-  // Сброс — общий для обеих страниц
   const resetBtn = $('resetBtn');
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
       if (!confirm('Сбросить весь прогресс? Это действие нельзя отменить.')) return;
-      state = { ...initial, levels:{...initial.levels}, cells:{}, links:[], log:[] };
+      state = { ...initial, levels:{...initial.levels}, cells:{}, links:[], inv:{...initial.inv}, log:[] };
       combo = 1; selectedTool = null; pendingLinkFrom = null;
       save(); render();
     });
@@ -521,6 +580,7 @@
       const stats = gridStatsFrom(state);
       const cap = capacityFrom(state);
       const overloaded = stats.loadNow > cap;
+      const mult = bonusMultiplier(state);
 
       if (stats.genRate > 0) {
         state.energy = Math.min(state.energyCap, state.energy + stats.genRate / 4);
@@ -528,7 +588,7 @@
       if (!overloaded && state.energy > 0) {
         const oRate = factoryOreRateFrom(state);
         if (oRate > 0) {
-          addEarnings(oRate / 4);
+          addEarnings(oRate * mult / 4);
           state.energy = Math.max(0, state.energy - Math.min(stats.loadNow/4, state.energy));
         }
       }

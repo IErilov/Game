@@ -34,12 +34,28 @@
         <div class="balance-line"><strong id="oreCount">0</strong><span class="ore-unit">ORE</span></div>
         <div class="balance-bottom">
           <span>ЭНЕРГИЯ: <b id="energyMini">0</b></span>
-          <span>ЗАВОДЫ: <b id="factoryMini">0</b> / сек</span>
+          <span>БОНУС: <b id="bonusMini">×1</b></span>
         </div>
       </div>
     </section>
 
+    <section class="chapter-desc">
+      <div class="chapter-desc-icon">⚙</div>
+      <div>
+        <h2>Как это работает</h2>
+        <p>На сетке 7×5 расставляй <b>генераторы</b> (дают энергию), <b>трансформаторы</b> (повышают лимит нагрузки) и <b>заводы</b> (приносят руду). Соединяй их <b>проводами</b>: завод работает, только если через провода дотягивается до генератора. Если нагрузка превысит лимит — сеть перегружена, и постройки могут взорваться. Собери <b>правильную схему</b> (все заводы запитаны, нагрузка в норме) — доход умножится на <b>×3</b>.</p>
+      </div>
+    </section>
+
     <section class="ind-layout-full">
+      <aside class="ind-panel mech-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">00 / MECHANISMS</p><h2>Механизмы</h2></div>
+        </div>
+        <div class="mech-list" id="mechList"></div>
+        <div class="tip"><span class="tip-icon">↗</span><span>Купи механизм здесь — он появится в инвентаре. Затем поставь его на сетку инструментом.</span></div>
+      </aside>
+
       <div class="ind-panel">
         <div class="panel-heading">
           <div><p class="eyebrow">01 / POWER GRID</p><h2>Схема завода</h2></div>
@@ -69,9 +85,11 @@
               <span>ГЕНЕРАЦИЯ: <b id="energyPerSec">0</b> / сек</span>
               <span>НАГРУЗКА: <b id="loadNow">0</b> / <b id="loadMax">0</b></span>
               <span>ЗАВОДЫ: <b id="factoryIncome">0</b> ORE / сек</span>
+              <span>БОНУС: <b id="bonusMult">×1</b></span>
             </div>
           </div>
           <div class="overload-banner" id="overloadBanner" hidden>⚠ ПЕРЕГРУЗКА СЕТИ — риск взрыва!</div>
+          <div class="bonus-banner" id="bonusBanner" hidden>✓ СХЕМА СОБРАНА ПРАВИЛЬНО — ДОХОД ×3</div>
         </div>
       </div>
 
