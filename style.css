@@ -153,37 +153,6 @@
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes alertIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
 
-@media(max-width:1200px){.ind-layout-full{grid-template-columns:1fr}.mech-panel{order:-1;max-height:none}.mech-list{overflow:visible;max-height:none}}
-@media(max-width:900px){.dashboard{grid-template-columns:1fr;gap:23px;padding:38px 0 25px}.mine-layout{grid-template-columns:1fr}}
-@media(max-width:760px){.app{padding:0 18px}.topbar{height:66px;flex-wrap:wrap;gap:10px}.top-meta{display:none}.top-nav{margin-left:auto;margin-right:0}.nav-link{padding:6px 9px;font-size:9px}.intro h1{font-size:53px}.balance-card{min-height:0}.mine-panel,.upgrade-panel,.ind-panel{padding:19px}.mine-stage{height:320px}.footer{font-size:8px}.chapter-alert-card{padding:26px 22px 24px}.chapter-desc{padding:16px 18px;gap:14px}.grid{grid-template-rows:repeat(10,26px)}}
-@media(max-width:600px){.grid{grid-template-rows:repeat(10,20px);gap:2px}.tool-btn{min-width:80px;font-size:9px}.energy-meta{font-size:8px}.mech-item-desc{display:none}}
-@media(max-width:380px){.app{padding:0 12px}.mine-stage{height:280px}.ore-button{width:195px;height:180px}.footer{letter-spacing:.5px}}
-/* ===== Мобильный аккордеон механизмов ===== */
-.mech-toggle{display:none;border:1px solid #e5e5e2;background:#fff;border-radius:8px;width:34px;height:34px;align-items:center;justify-content:center;cursor:pointer;color:#171717;transition:.2s}
-.mech-toggle:hover{background:#f4f4f1}
-.mech-toggle-icon{display:inline-block;font-size:14px;line-height:1;transition:transform .25s}
-.mech-panel.collapsed .mech-toggle-icon{transform:rotate(-90deg)}
-.mech-body{display:block}
-
-@media(max-width:760px){
-  .mech-toggle{display:inline-flex}
-  .mech-panel{padding:16px}
-  .mech-panel .panel-heading{margin-bottom:0}
-  .mech-panel .mech-body{
-    overflow:hidden;
-    max-height:2000px;
-    transition:max-height .3s ease, opacity .25s ease, margin-top .3s ease;
-    opacity:1;
-    margin-top:14px;
-  }
-  .mech-panel.collapsed .mech-body{
-    max-height:0;
-    opacity:0;
-    margin-top:0;
-  }
-  .mech-panel.collapsed .mech-list{max-height:0}
-  .mech-panel .mech-list{max-height:60vh}
-}
 /* ===== Gift Market (отдельная страница) ===== */
 .gift-market{margin-top:22px;background:#fff;border:1px solid #e9e9e6;border-radius:13px;padding:24px}
 .gift-market-desc{font-size:11px;color:#888;line-height:1.6;margin:14px 0 18px;max-width:680px}
@@ -203,6 +172,46 @@
 .gift-buy:hover:not(:disabled){background:#171717;color:#fff}
 .gift-buy:disabled{opacity:.4;cursor:not-allowed}
 .gift-buy.claimed{background:transparent;border-color:#cfe6cf;color:#1f7a3f;cursor:default}
-@media(max-width:900px){.gift-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:760px){.gift-market{padding:18px}.gift-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gift-icon{width:54px;height:54px}.gift-icon svg{width:30px;height:30px}.gift-name{font-size:10px}.gift-desc{display:none}.gift-price{font-size:8px}}
+
+/* ===== Мобильный аккордеон механизмов (единственный блок) ===== */
+.mech-toggle{display:none;border:1px solid #e5e5e2;background:#fff;border-radius:8px;width:34px;height:34px;align-items:center;justify-content:center;cursor:pointer;color:#171717;transition:.2s;flex-shrink:0}
+.mech-toggle:hover{background:#f4f4f1}
+.mech-toggle-icon{display:inline-block;font-size:14px;line-height:1;transition:transform .25s}
+.mech-panel.collapsed .mech-toggle-icon{transform:rotate(-90deg)}
+.mech-body{display:block}
+
+@media(max-width:760px){
+  .mech-toggle{display:inline-flex}
+  .mech-panel{padding:16px}
+  .mech-panel .panel-heading{margin-bottom:0}
+
+  .mech-panel .mech-body{
+    overflow:hidden;
+    max-height:2000px;
+    transition:max-height .3s ease, opacity .25s ease, margin-top .3s ease;
+    opacity:1;
+    margin-top:14px;
+  }
+  .mech-panel.collapsed .mech-body{
+    max-height:0;
+    opacity:0;
+    margin-top:0;
+  }
+  .mech-panel .mech-list{
+    overflow-y:auto;
+    max-height:60vh;
+    -webkit-overflow-scrolling:touch;
+  }
+  /* ВАЖНО: правило для .collapsed идёт последним, чтобы перебить max-height:60vh */
+  .mech-panel.collapsed .mech-list{
+    max-height:0;
+    overflow:hidden;
+  }
+}
+
+@media(max-width:1200px){.ind-layout-full{grid-template-columns:1fr}.mech-panel{order:-1;max-height:none}.mech-list{overflow:visible;max-height:none}}
+@media(max-width:900px){.dashboard{grid-template-columns:1fr;gap:23px;padding:38px 0 25px}.mine-layout{grid-template-columns:1fr}}
+@media(max-width:760px){.app{padding:0 18px}.topbar{height:66px;flex-wrap:wrap;gap:10px}.top-meta{display:none}.top-nav{margin-left:auto;margin-right:0}.nav-link{padding:6px 9px;font-size:9px}.intro h1{font-size:53px}.balance-card{min-height:0}.mine-panel,.upgrade-panel,.ind-panel{padding:19px}.mine-stage{height:320px}.footer{font-size:8px}.chapter-alert-card{padding:26px 22px 24px}.chapter-desc{padding:16px 18px;gap:14px}.grid{grid-template-rows:repeat(10,26px)}.gift-market{padding:18px}.gift-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gift-icon{width:54px;height:54px}.gift-icon svg{width:30px;height:30px}.gift-name{font-size:10px}.gift-desc{display:none}.gift-price{font-size:8px}}
+@media(max-width:600px){.grid{grid-template-rows:repeat(10,20px);gap:2px}.tool-btn{min-width:80px;font-size:9px}.energy-meta{font-size:8px}.mech-item-desc{display:none}}
 @media(max-width:420px){.gift-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.app{padding:0 12px}.mine-stage{height:280px}.ore-button{width:195px;height:180px}.footer{letter-spacing:.5px}}
