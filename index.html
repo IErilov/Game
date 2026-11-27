@@ -7,14 +7,18 @@
   <title>Number Miner — Clicker</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-page="mine">
   <main class="app">
     <header class="topbar">
-      <a class="brand" href="#" aria-label="Number Miner">
+      <a class="brand" href="index.html" aria-label="Number Miner">
         <span class="brand-mark">N</span>
         <span>number<span class="brand-light">miner</span></span>
       </a>
       <div class="top-meta"><span class="status-dot"></span> YOUR PERSONAL MINE</div>
+      <nav class="top-nav">
+        <a class="nav-link active" href="index.html">Глава 1</a>
+        <a class="nav-link" href="industry.html" id="navIndustry" aria-disabled="true">Глава 2</a>
+      </nav>
       <button class="icon-button" id="resetBtn" title="Сбросить прогресс" aria-label="Сбросить прогресс">↻</button>
     </header>
 
@@ -86,75 +90,25 @@
       </aside>
     </section>
 
-    <!-- ================= CHAPTER 2 ================= -->
-    <section class="chapter-2" id="chapter2" hidden>
-      <div class="chapter-banner">
-        <p class="eyebrow">CHAPTER 02 / INDUSTRIALIZATION</p>
-        <h2>Индустриализация</h2>
-        <p class="intro-copy">Строй генераторы, трансформаторы и заводы на сетке, соединяй проводами и следи за нагрузкой сети.</p>
-      </div>
-
-      <div class="ind-layout">
-        <div class="ind-panel">
-          <div class="panel-heading">
-            <div><p class="eyebrow">01 / POWER GRID</p><h2>Схема завода</h2></div>
-            <span class="depth-tag">ЭНЕРГИЯ <b id="energyCount">0</b></span>
-          </div>
-
-          <div class="grid-toolbar">
-            <div class="tool-buttons">
-              <button class="tool-btn" data-tool="generator" title="Генератор: +ENERGY">♨ Генератор<br><small id="toolGenCost">20 000</small></button>
-              <button class="tool-btn" data-tool="transformer" title="Трансформатор: повышает лимит нагрузки">⚡ Трансформатор<br><small id="toolTrCost">50 000</small></button>
-              <button class="tool-btn" data-tool="factory" title="Завод: +ORE, потребляет энергию">▤ Завод<br><small id="toolFacCost">100 000</small></button>
-              <button class="tool-btn tool-wire" data-tool="wire" title="Провод: соединить две постройки (10 000)">〰 Провод<br><small id="toolWireCost">10 000</small></button>
-              <button class="tool-btn tool-sell" data-tool="sell" title="Снести постройку (50% возврат)">✕ Снести<br><small>50%</small></button>
-            </div>
-            <div class="grid-hint" id="gridHint">Выбери инструмент и кликни по ячейке.</div>
-          </div>
-
-          <div class="grid-wrap">
-            <div class="grid" id="grid"></div>
-            <svg class="grid-links" id="gridLinks" aria-hidden="true"></svg>
-          </div>
-
-          <div class="grid-status">
-            <div class="energy-bar-wrap">
-              <div class="energy-bar"><span id="energyBar"></span></div>
-              <div class="energy-meta">
-                <span>ГЕНЕРАЦИЯ: <b id="energyPerSec">0</b> / сек</span>
-                <span>НАГРУЗКА: <b id="loadNow">0</b> / <b id="loadMax">0</b></span>
-                <span>ЗАВОДЫ: <b id="factoryIncome">0</b> ORE / сек</span>
-              </div>
-            </div>
-            <div class="overload-banner" id="overloadBanner" hidden>⚠ ПЕРЕГРУЗКА СЕТИ — риск взрыва!</div>
-          </div>
-        </div>
-
-        <div class="ind-panel">
-          <div class="panel-heading">
-            <div><p class="eyebrow">02 / NEW MINER</p><h2>Промышленный шахтёр</h2></div>
-            <span class="depth-tag">УР. <b id="indMinerLevel">0</b></span>
-          </div>
-          <div class="ind-miner-box">
-            <p class="ind-desc">Промышленный шахтёр добывает <b>ORE</b> для первой главы, пока ты строишь заводы.</p>
-            <div class="ind-stats">
-              <span>+<b id="indMinerRate">0</b> ORE / сек</span>
-              <span>ЦЕНА: <b id="indMinerPrice">20 000</b> ORE</span>
-            </div>
-            <button class="buy-button ind-buy" id="indMinerBuy" disabled>УЛУЧШИТЬ<span class="buy-price">20 000 ◈</span></button>
-          </div>
-
-          <div class="panel-heading" style="margin-top:22px">
-            <div><p class="eyebrow">03 / LOG</p><h2>Журнал</h2></div>
-          </div>
-          <div class="ind-log" id="indLog"><p class="ind-desc">События индустриализации появятся здесь.</p></div>
-        </div>
-      </div>
-    </section>
-    <!-- =============== END CHAPTER 2 =============== -->
-
     <footer class="footer"><span>NUMBER MINER <span class="muted">/ IDLE CLICKER</span></span><span>PROGRESS SAVED LOCALLY</span></footer>
   </main>
+
+  <!-- Красивый алерт о новой главе -->
+  <div class="chapter-alert" id="chapterAlert" hidden>
+    <div class="chapter-alert-backdrop"></div>
+    <div class="chapter-alert-card" role="dialog" aria-modal="true" aria-labelledby="chapterAlertTitle">
+      <div class="chapter-alert-glow"></div>
+      <div class="chapter-alert-badge">CHAPTER 02</div>
+      <h2 id="chapterAlertTitle">Индустриализация</h2>
+      <p class="chapter-alert-copy">Глубина 5 достигнута. Открыта новая глава: генераторы, трансформаторы, заводы и провода. Всё это живёт на отдельной странице.</p>
+      <div class="chapter-alert-actions">
+        <a class="chapter-alert-btn primary" href="industry.html">Перейти на завод</a>
+        <button class="chapter-alert-btn ghost" id="chapterAlertLater" type="button">Остаться в шахте</button>
+      </div>
+      <p class="chapter-alert-hint">Прогресс общий — руда, добытая на заводе, видна здесь.</p>
+    </div>
+  </div>
+
   <script src="game.js"></script>
 </body>
 </html>

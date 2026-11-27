@@ -1,5 +1,6 @@
 (() => {
   const SAVE_KEY = 'number-miner-clicker-v2';
+  const PAGE = document.body.dataset.page || 'mine';
 
   /* ================= Chapter 1 ================= */
   const upgrades = [
@@ -25,61 +26,37 @@
     { name: 'Алмаз',    color: '#9bb9c2', description: 'Самоцвет высшей пробы' },
     { name: 'Платина',  color: '#d0d0ce', description: 'Самая глубокая и ценная руда' }
   ];
-  // Требования: 15 уровней, последний = 1 000 000 ORE.
-  // Первые три уровня по 10 000, затем экспоненциально до 1кк на последнем.
   const TIER_REQUIREMENTS = (() => {
     const arr = [10000, 10000, 10000];
-    const rest = 12; // уровни 4..15
-    const start = 15000;
-    const end = 1000000;
-    // плавный геометрический рост от start к end
+    const rest = 12, start = 15000, end = 1000000;
     const ratio = Math.pow(end / start, 1 / (rest - 1));
     for (let i = 0; i < rest - 1; i++) arr.push(Math.round(start * Math.pow(ratio, i)));
     arr.push(end);
-    return arr; // длина 15
+    return arr;
   })();
-  const MAX_TIER_INDEX = oreTiers.length - 1; // 14
-  const CHAPTER2_UNLOCK_TIER = 4; // глубина 5
+  const MAX_TIER_INDEX = oreTiers.length - 1;
+  const CHAPTER2_UNLOCK_TIER = 4;
 
   /* ================= Chapter 2: grid ================= */
-  const GRID_COLS = 7;
-  const GRID_ROWS = 5;
-  const GRID_SIZE = GRID_COLS * GRID_ROWS;
-
+  const GRID_SIZE = 7 * 5;
   const BUILD_DEFS = {
-    generator: {
-      icon: '♨', label: 'Генератор', cost: 20000,
-      gen: 5,               // ENERGY/sec
-      capacity: 0,          // не повышает лимит
-      use: 0
-    },
-    transformer: {
-      icon: '⚡', label: 'Трансформатор', cost: 50000,
-      gen: 0, capacity: 25, use: 0
-    },
-    factory: {
-      icon: '▤', label: 'Завод', cost: 100000,
-      gen: 0, capacity: 0, use: 10,   // потребляет 10 ENERGY, даёт 100 ORE/sec
-      ore: 100
-    }
+    generator:   { icon:'♨', label:'Генератор',      cost:20000,  gen:5, capacity:0,  use:0 },
+    transformer: { icon:'⚡', label:'Трансформатор',  cost:50000,  gen:0, capacity:25, use:0 },
+    factory:     { icon:'▤', label:'Завод',          cost:100000, gen:0, capacity:0,  use:10, ore:100 }
   };
   const WIRE_COST = 10000;
 
   /* ================= State ================= */
   const initial = {
-    // ch1
     ore:0, total:0, depth:1, minedClicks:0,
     tierIndex:0, tierEarned:0,
     levels:{pickaxe:0,miner:0,drill:0,excavator:0},
     last:Date.now(),
-    // ch2
-    energy:0,
-    energyCap:1000,
-    cells:{},       // index -> {type, level}
-    links:[],       // [{a,b}]
-    indMinerLevel:0,
-    overloadTimer:0,
-    log:[]
+    energy:0, energyCap:1000,
+    cells:{}, links:[],
+    indMinerLevel:0, overloadTimer:0,
+    log:[],
+    chapter2Seen:false
   };
 
   let state = load();
@@ -100,8 +77,7 @@
                   JSON.parse(localStorage.getItem('number-miner-clicker-v1'));
       if (raw && raw.levels) {
         const s = {
-          ...initial,
-          ...raw,
+          ...initial, ...raw,
           levels:{...initial.levels, ...raw.levels},
           cells: raw.cells && typeof raw.cells === 'object' ? raw.cells : {},
           links: Array.isArray(raw.links) ? raw.links : [],
@@ -113,13 +89,12 @@
         if (raw.energyCap == null) s.energyCap = 1000;
         if (raw.indMinerLevel == null) s.indMinerLevel = 0;
         if (raw.overloadTimer == null) s.overloadTimer = 0;
+        if (raw.chapter2Seen == null) s.chapter2Seen = false;
 
         const elapsed = Math.min(7*24*3600, Math.max(0, (Date.now() - (s.last||Date.now()))/1000));
-        // offline ch1
         addEarningsTo(s, cpsFrom(s) * elapsed);
-        // offline ch2 (если открыт)
         if (s.tierIndex >= CHAPTER2_UNLOCK_TIER) {
-          const {genRate, loadNow} = gridStatsFrom(s);
+          const { genRate, loadNow } = gridStatsFrom(s);
           const oRate = factoryOreRateFrom(s);
           s.energy = Math.min(s.energyCap, s.energy + genRate * elapsed);
           if (loadNow <= capacityFrom(s)) addEarningsTo(s, oRate * elapsed);
@@ -129,13 +104,7 @@
         return s;
       }
     } catch(e) { console.warn('Save load failed', e); }
-    return {
-      ...initial,
-      levels:{...initial.levels},
-      cells:{},
-      links:[],
-      log:[]
-    };
+    return { ...initial, levels:{...initial.levels}, cells:{}, links:[], log:[] };
   }
   function save() {
     state.last = Date.now();
@@ -171,65 +140,17 @@
   function addEarnings(amount) { addEarningsTo(state, amount); }
   function currentTier() { return Math.min(MAX_TIER_INDEX, state.tierIndex||0); }
 
-  /* ================= Chapter 2 helpers (grid) ================= */
+  /* ================= Chapter 2 helpers ================= */
   function chapter2Unlocked() { return currentTier() >= CHAPTER2_UNLOCK_TIER; }
-
   function gridStatsFrom(s) {
     let genRate = 0;
     for (const idx in s.cells) {
-      const c = s.cells[idx];
-      if (!c) continue;
-      const def = BUILD_DEFS[c.type];
-      if (def) genRate += def.gen || 0;
+      const c = s.cells[idx]; if (!c) continue;
+      const def = BUILD_DEFS[c.type]; if (def) genRate += def.gen || 0;
     }
     return { genRate, loadNow: loadFrom(s) };
   }
-  // Нагрузка = потребление заводов, которые через связи достигают генератора.
   function loadFrom(s) {
-    // граф связей
-    const adj = {};
-    for (const idx in s.cells) adj[idx] = [];
-    for (const {a,b} of s.links) {
-      if (!s.cells[a] || !s.cells[b]) continue;
-      adj[a].push(b);
-      adj[b].push(a);
-    }
-    // источники = генераторы
-    const sources = Object.keys(s.cells).filter(i => s.cells[i].type === 'generator');
-    // BFS от источников; трансформаторы не являются источниками, но пропускают
-    const powered = new Set();
-    const queue = [...sources];
-    while (queue.length) {
-      const cur = queue.shift();
-      if (powered.has(cur)) continue;
-      powered.add(cur);
-      for (const nb of (adj[cur]||[])) {
-        if (!powered.has(nb)) queue.push(nb);
-      }
-    }
-    let load = 0;
-    for (const idx in s.cells) {
-      const c = s.cells[idx];
-      if (c.type === 'factory' && powered.has(idx)) {
-        load += BUILD_DEFS.factory.use;
-      }
-    }
-    return load;
-  }
-  function capacityFrom(s) {
-    let cap = 0;
-    // базовый лимит + трансформаторы
-    for (const idx in s.cells) {
-      const c = s.cells[idx];
-      if (!c) continue;
-      const def = BUILD_DEFS[c.type];
-      if (def) cap += def.capacity || 0;
-    }
-    return cap;
-  }
-  function factoryOreRateFrom(s) {
-    // Доход всех заводов, подключённых к сети (через связи от генераторов)
-    const powered = new Set();
     const adj = {};
     for (const idx in s.cells) adj[idx] = [];
     for (const {a,b} of s.links) {
@@ -237,6 +158,37 @@
       adj[a].push(b); adj[b].push(a);
     }
     const sources = Object.keys(s.cells).filter(i => s.cells[i].type === 'generator');
+    const powered = new Set();
+    const q = [...sources];
+    while (q.length) {
+      const cur = q.shift();
+      if (powered.has(cur)) continue;
+      powered.add(cur);
+      for (const nb of (adj[cur]||[])) if (!powered.has(nb)) q.push(nb);
+    }
+    let load = 0;
+    for (const idx in s.cells) {
+      if (s.cells[idx].type === 'factory' && powered.has(idx)) load += BUILD_DEFS.factory.use;
+    }
+    return load;
+  }
+  function capacityFrom(s) {
+    let cap = 0;
+    for (const idx in s.cells) {
+      const c = s.cells[idx]; if (!c) continue;
+      const def = BUILD_DEFS[c.type]; if (def) cap += def.capacity || 0;
+    }
+    return cap;
+  }
+  function factoryOreRateFrom(s) {
+    const adj = {};
+    for (const idx in s.cells) adj[idx] = [];
+    for (const {a,b} of s.links) {
+      if (!s.cells[a] || !s.cells[b]) continue;
+      adj[a].push(b); adj[b].push(a);
+    }
+    const sources = Object.keys(s.cells).filter(i => s.cells[i].type === 'generator');
+    const powered = new Set();
     const q = [...sources];
     while (q.length) {
       const cur = q.shift();
@@ -246,15 +198,12 @@
     }
     let ore = 0;
     for (const idx in s.cells) {
-      const c = s.cells[idx];
-      if (c.type === 'factory' && powered.has(idx)) ore += BUILD_DEFS.factory.ore;
+      if (s.cells[idx].type === 'factory' && powered.has(idx)) ore += BUILD_DEFS.factory.ore;
     }
     return ore;
   }
   function indMinerRateFrom(s) { return 2 * (s.indMinerLevel||0); }
-  function indMinerCost(s) {
-    return Math.floor(20000 * Math.pow(1.6, s.indMinerLevel||0));
-  }
+  function indMinerCost(s) { return Math.floor(20000 * Math.pow(1.6, s.indMinerLevel||0)); }
   function logEvent(text) {
     state.log.unshift({ t: Date.now(), text });
     state.log = state.log.slice(0, 20);
@@ -262,7 +211,12 @@
 
   /* ================= Render ================= */
   function render() {
-    // ch1
+    if (PAGE === 'mine') renderMine();
+    else renderIndustry();
+  }
+
+  /* --------- Страница 1: шахта --------- */
+  function renderMine() {
     $('oreCount').textContent = fmt(state.ore);
     $('perClick').textContent = fmt(clickPower());
     $('perSecond').textContent = fmt(cps());
@@ -276,8 +230,7 @@
     $('oreName').textContent = tier.name;
     $('oreDescription').textContent = tier.description;
     $('tierProgress').textContent = ti === MAX_TIER_INDEX
-      ? 'MAX'
-      : `${fmt(state.tierEarned)} / ${fmt(req)} ORE`;
+      ? 'MAX' : `${fmt(state.tierEarned)} / ${fmt(req)} ORE`;
     $('tierProgressBar').style.width = progress + '%';
     $('tierNumber').textContent = `${ti + 1} / 15`;
     $('oreSvg').style.setProperty('--ore-color', tier.color);
@@ -297,14 +250,22 @@
       </article>`;
     }).join('');
 
-    const unlocked = chapter2Unlocked();
-    $('chapter2').hidden = !unlocked;
-    if (!unlocked) return;
-    renderChapter2();
+    // Навигация: глава 2
+    const navInd = $('navIndustry');
+    if (navInd) navInd.setAttribute('aria-disabled', chapter2Unlocked() ? 'false' : 'true');
+
+    // Алерт о новой главе
+    if (chapter2Unlocked() && !state.chapter2Seen) {
+      $('chapterAlert').hidden = false;
+    }
   }
 
-  function renderChapter2() {
-    // Стоимости инструментов
+  /* --------- Страница 2: завод --------- */
+  function renderIndustry() {
+    $('oreCount').textContent = fmt(state.ore);
+    $('energyMini').textContent = fmt(state.energy);
+    $('factoryMini').textContent = fmt(factoryOreRateFrom(state));
+
     $('toolGenCost').textContent = fmt(BUILD_DEFS.generator.cost);
     $('toolTrCost').textContent = fmt(BUILD_DEFS.transformer.cost);
     $('toolFacCost').textContent = fmt(BUILD_DEFS.factory.cost);
@@ -326,7 +287,7 @@
       grid.append(cell);
     }
 
-    // Связи (линии)
+    // Связи
     const svg = $('gridLinks');
     svg.innerHTML = '';
     const gridRect = grid.getBoundingClientRect();
@@ -350,7 +311,6 @@
       svg.append(line);
     }
 
-    // Энергия / нагрузка
     const eRate = stats.genRate;
     const loadNow = stats.loadNow;
     const loadMax = capacityFrom(state);
@@ -363,7 +323,6 @@
     $('energyBar').style.background = (loadNow > loadMax) ? '#b33' : '#171717';
     $('overloadBanner').hidden = !(loadNow > loadMax);
 
-    // Промышленный шахтёр
     const price = indMinerCost(state);
     $('indMinerLevel').textContent = state.indMinerLevel;
     $('indMinerRate').textContent = fmt(indMinerRateFrom(state));
@@ -371,13 +330,12 @@
     $('indMinerBuy').disabled = state.ore < price;
     $('indMinerBuy').querySelector('.buy-price').textContent = fmt(price) + ' ◈';
 
-    // Лог
     $('indLog').innerHTML = state.log.length
       ? state.log.map(e => `<p class="ind-log-line">• ${e.text}</p>`).join('')
       : '<p class="ind-desc">События индустриализации появятся здесь.</p>';
   }
 
-  /* ================= Chapter 1 actions ================= */
+  /* ================= Общие действия ================= */
   function spawnFloat(x,y,amount) {
     const layer = $('floatingLayer');
     const t = document.createElement('span');
@@ -416,144 +374,147 @@
       notice.innerHTML = `<span>НОВАЯ РУДА</span><strong>${oreTiers[after].name}</strong>`;
       $('mineStage').append(notice);
       setTimeout(()=>notice.remove(), 1900);
-      if (after === CHAPTER2_UNLOCK_TIER) logEvent('Открыта глава 2: Индустриализация');
     }
     $('mineButton').animate([{transform:'scale(1)'},{transform:'scale(.92)'},{transform:'scale(1)'}], {duration:130});
     render();
   }
 
-  $('mineButton').addEventListener('click', mine);
+  /* ================= Инициализация страниц ================= */
+  if (PAGE === 'mine') {
+    $('mineButton').addEventListener('click', mine);
 
-  $('upgradeList').addEventListener('click', e => {
-    const btn = e.target.closest('[data-buy]'); if (!btn) return;
-    const u = upgrades.find(x => x.id === btn.dataset.buy);
-    const price = cost(u);
-    if (state.ore < price) return;
-    state.ore -= price; state.levels[u.id]++;
-    render(); save();
-  });
-
-  $('resetBtn').addEventListener('click', () => {
-    if (!confirm('Сбросить весь прогресс? Это действие нельзя отменить.')) return;
-    state = {...initial, levels:{...initial.levels}, cells:{}, links:[], log:[]};
-    combo = 1; selectedTool = null; pendingLinkFrom = null;
-    save(); render();
-  });
-
-  /* ================= Chapter 2 actions (grid) ================= */
-  // Выбор инструмента
-  document.querySelectorAll('.tool-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const tool = btn.dataset.tool;
-      document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('active', b === btn));
-      selectedTool = (selectedTool === tool) ? null : tool;
-      if (selectedTool === null) btn.classList.remove('active');
-      pendingLinkFrom = null;
-      if (selectedTool === 'wire') {
-        $('gridHint').textContent = 'Кликни по первой постройке, затем по второй, чтобы проложить провод.';
-      } else if (selectedTool === 'sell') {
-        $('gridHint').textContent = 'Кликни по постройке, чтобы снести (возврат 50%).';
-      } else if (selectedTool) {
-        $('gridHint').textContent = `Кликни по пустой ячейке, чтобы поставить: ${BUILD_DEFS[selectedTool].label}.`;
-      } else {
-        $('gridHint').textContent = 'Выбери инструмент и кликни по ячейке.';
-      }
-      renderChapter2();
+    $('upgradeList').addEventListener('click', e => {
+      const btn = e.target.closest('[data-buy]'); if (!btn) return;
+      const u = upgrades.find(x => x.id === btn.dataset.buy);
+      const price = cost(u);
+      if (state.ore < price) return;
+      state.ore -= price; state.levels[u.id]++;
+      render(); save();
     });
-  });
 
-  // Клик по сетке
-  $('grid').addEventListener('click', e => {
-    const cell = e.target.closest('.cell'); if (!cell) return;
-    const idx = Number(cell.dataset.idx);
-    const existing = state.cells[idx];
+    // Закрыть алерт — запомнить, что видели
+    const closeAlert = () => {
+      state.chapter2Seen = true;
+      $('chapterAlert').hidden = true;
+      save();
+    };
+    const later = $('chapterAlertLater');
+    if (later) later.addEventListener('click', closeAlert);
+    const backdrop = document.querySelector('.chapter-alert-backdrop');
+    if (backdrop) backdrop.addEventListener('click', closeAlert);
+  }
 
-    // Провод
-    if (selectedTool === 'wire') {
-      if (!existing) { $('gridHint').textContent = 'Провод можно проложить только между постройками.'; return; }
-      if (pendingLinkFrom === null) {
-        pendingLinkFrom = idx;
-        $('gridHint').textContent = 'Выбрана первая точка. Кликни по второй постройке.';
-        renderChapter2();
-        return;
-      }
-      if (pendingLinkFrom === idx) {
+  if (PAGE === 'industry') {
+    // Инструменты
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tool = btn.dataset.tool;
+        document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('active', b === btn));
+        selectedTool = (selectedTool === tool) ? null : tool;
+        if (selectedTool === null) btn.classList.remove('active');
         pendingLinkFrom = null;
-        $('gridHint').textContent = 'Отменено. Кликни по первой постройке.';
-        renderChapter2();
-        return;
-      }
-      // проверить, нет ли уже связи
-      const dup = state.links.some(l =>
-        (l.a === pendingLinkFrom && l.b === idx) || (l.a === idx && l.b === pendingLinkFrom)
-      );
-      if (dup) {
-        $('gridHint').textContent = 'Эти постройки уже соединены.';
+        if (selectedTool === 'wire') {
+          $('gridHint').textContent = 'Кликни по первой постройке, затем по второй, чтобы проложить провод.';
+        } else if (selectedTool === 'sell') {
+          $('gridHint').textContent = 'Кликни по постройке, чтобы снести (возврат 50%).';
+        } else if (selectedTool) {
+          $('gridHint').textContent = `Кликни по пустой ячейке, чтобы поставить: ${BUILD_DEFS[selectedTool].label}.`;
+        } else {
+          $('gridHint').textContent = 'Выбери инструмент и кликни по ячейке.';
+        }
+        renderIndustry();
+      });
+    });
+
+    // Клик по сетке
+    $('grid').addEventListener('click', e => {
+      const cell = e.target.closest('.cell'); if (!cell) return;
+      const idx = Number(cell.dataset.idx);
+      const existing = state.cells[idx];
+
+      if (selectedTool === 'wire') {
+        if (!existing) { $('gridHint').textContent = 'Провод можно проложить только между постройками.'; return; }
+        if (pendingLinkFrom === null) {
+          pendingLinkFrom = idx;
+          $('gridHint').textContent = 'Выбрана первая точка. Кликни по второй постройке.';
+          renderIndustry();
+          return;
+        }
+        if (pendingLinkFrom === idx) {
+          pendingLinkFrom = null;
+          $('gridHint').textContent = 'Отменено. Кликни по первой постройке.';
+          renderIndustry();
+          return;
+        }
+        const dup = state.links.some(l =>
+          (l.a === pendingLinkFrom && l.b === idx) || (l.a === idx && l.b === pendingLinkFrom)
+        );
+        if (dup) {
+          $('gridHint').textContent = 'Эти постройки уже соединены.';
+          pendingLinkFrom = null; renderIndustry(); return;
+        }
+        if (state.ore < WIRE_COST) { $('gridHint').textContent = 'Недостаточно ORE для провода.'; return; }
+        state.ore -= WIRE_COST;
+        state.links.push({ a: pendingLinkFrom, b: idx });
+        logEvent('Проложен провод');
         pendingLinkFrom = null;
-        renderChapter2();
+        $('gridHint').textContent = 'Провод проложен. Выбери следующую пару.';
+        render(); save();
         return;
       }
-      if (state.ore < WIRE_COST) {
-        $('gridHint').textContent = 'Недостаточно ORE для провода.';
+
+      if (selectedTool === 'sell') {
+        if (!existing) return;
+        const def = BUILD_DEFS[existing.type];
+        const refund = Math.floor(def.cost * 0.5);
+        state.ore += refund;
+        delete state.cells[idx];
+        state.links = state.links.filter(l => l.a !== idx && l.b !== idx);
+        logEvent(`Снесено: ${def.label} (возврат ${fmt(refund)} ORE)`);
+        render(); save();
         return;
       }
-      state.ore -= WIRE_COST;
-      state.links.push({ a: pendingLinkFrom, b: idx });
-      logEvent('Проложен провод');
-      pendingLinkFrom = null;
-      $('gridHint').textContent = 'Провод проложен. Выбери следующую пару.';
-      render(); save();
-      return;
-    }
 
-    // Снос
-    if (selectedTool === 'sell') {
-      if (!existing) return;
-      const def = BUILD_DEFS[existing.type];
-      const refund = Math.floor(def.cost * 0.5);
-      state.ore += refund;
-      delete state.cells[idx];
-      state.links = state.links.filter(l => l.a !== idx && l.b !== idx);
-      logEvent(`Снесено: ${def.label} (возврат ${fmt(refund)} ORE)`);
-      render(); save();
-      return;
-    }
-
-    // Постройка
-    if (selectedTool && BUILD_DEFS[selectedTool]) {
-      if (existing) { $('gridHint').textContent = 'Ячейка занята.'; return; }
-      const def = BUILD_DEFS[selectedTool];
-      if (state.ore < def.cost) {
-        $('gridHint').textContent = 'Недостаточно ORE.';
+      if (selectedTool && BUILD_DEFS[selectedTool]) {
+        if (existing) { $('gridHint').textContent = 'Ячейка занята.'; return; }
+        const def = BUILD_DEFS[selectedTool];
+        if (state.ore < def.cost) { $('gridHint').textContent = 'Недостаточно ORE.'; return; }
+        state.ore -= def.cost;
+        state.cells[idx] = { type: selectedTool, level: 1 };
+        logEvent(`Построено: ${def.label}`);
+        render(); save();
         return;
       }
-      state.ore -= def.cost;
-      state.cells[idx] = { type: selectedTool, level: 1 };
-      logEvent(`Построено: ${def.label}`);
+
+      if (existing) {
+        $('gridHint').textContent = `${BUILD_DEFS[existing.type].label} (ур. ${existing.level})`;
+      }
+    });
+
+    $('indMinerBuy').addEventListener('click', () => {
+      const price = indMinerCost(state);
+      if (state.ore < price) return;
+      state.ore -= price;
+      state.indMinerLevel++;
+      logEvent(`Промышленный шахтёр улучшен до ур. ${state.indMinerLevel}`);
       render(); save();
-      return;
-    }
+    });
+  }
 
-    // Без инструмента — просто подсветить
-    if (existing) {
-      $('gridHint').textContent = `${BUILD_DEFS[existing.type].label} (ур. ${existing.level})`;
-    }
-  });
-
-  // Кнопка улучшения шахтёра
-  $('indMinerBuy').addEventListener('click', () => {
-    const price = indMinerCost(state);
-    if (state.ore < price) return;
-    state.ore -= price;
-    state.indMinerLevel++;
-    logEvent(`Промышленный шахтёр улучшен до ур. ${state.indMinerLevel}`);
-    render(); save();
-  });
+  // Сброс — общий для обеих страниц
+  const resetBtn = $('resetBtn');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      if (!confirm('Сбросить весь прогресс? Это действие нельзя отменить.')) return;
+      state = { ...initial, levels:{...initial.levels}, cells:{}, links:[], log:[] };
+      combo = 1; selectedTool = null; pendingLinkFrom = null;
+      save(); render();
+    });
+  }
 
   /* ================= Game loop ================= */
   let overloadCheckAccum = 0;
   setInterval(() => {
-    // ch1 idle
     if (cps() > 0) addEarnings(cps() / 4);
 
     if (chapter2Unlocked()) {
@@ -561,11 +522,9 @@
       const cap = capacityFrom(state);
       const overloaded = stats.loadNow > cap;
 
-      // накопление энергии (генерация)
       if (stats.genRate > 0) {
         state.energy = Math.min(state.energyCap, state.energy + stats.genRate / 4);
       }
-      // доход с заводов только если нет перегрузки и энергия есть
       if (!overloaded && state.energy > 0) {
         const oRate = factoryOreRateFrom(state);
         if (oRate > 0) {
@@ -573,16 +532,13 @@
           state.energy = Math.max(0, state.energy - Math.min(stats.loadNow/4, state.energy));
         }
       }
-      // промышленный шахтёр
       if (indMinerRateFrom(state) > 0) addEarnings(indMinerRateFrom(state) / 4);
 
-      // Перегрузка: раз в секунду шанс взорвать трансформатор/завод
       if (overloaded) {
         overloadCheckAccum += 0.25;
         if (overloadCheckAccum >= 1) {
           overloadCheckAccum = 0;
           if (Math.random() < 0.45) {
-            // взрываем случайную постройку, которая не генератор
             const candidates = Object.keys(state.cells).filter(i => {
               const t = state.cells[i].type;
               return t === 'factory' || t === 'transformer';
