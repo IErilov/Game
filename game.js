@@ -37,7 +37,7 @@
   const MAX_TIER_INDEX = oreTiers.length - 1;
   const CHAPTER2_UNLOCK_TIER = 4;
 
-  /* ================= Chapter 2: grid ================= */
+  /* ================= Chapter 2 ================= */
   const GRID_COLS = 14;
   const GRID_ROWS = 10;
   const GRID_SIZE = GRID_COLS * GRID_ROWS;
@@ -162,6 +162,8 @@
           inv:   raw.inv   && typeof raw.inv   === 'object' ? raw.inv   : {},
           log: Array.isArray(raw.log) ? raw.log.slice(0,20) : []
         };
+
+        // Миграция links: массив [{a,b}] -> объект {"a-b": true}
         if (Array.isArray(raw.links)) {
           s.links = {};
           for (const l of raw.links) {
@@ -171,6 +173,23 @@
             }
           }
         }
+
+        // Миграция cells: {type:'generator'} -> {mechId:'gen_steam'}
+        const OLD_TYPE_TO_MECH = {
+          generator: 'gen_steam',
+          transformer: 'tr_small',
+          factory: 'fac_basic',
+          road: 'road',
+          car: 'car'
+        };
+        for (const idx in s.cells) {
+          const c = s.cells[idx];
+          if (c && c.type && !c.mechId) {
+            c.mechId = OLD_TYPE_TO_MECH[c.type] || 'gen_steam';
+            delete c.type;
+          }
+        }
+
         if (raw.tierIndex == null) s.tierIndex = Math.min(MAX_TIER_INDEX, Math.floor((raw.minedClicks||0)/100));
         if (raw.tierEarned == null) s.tierEarned = 0;
         if (raw.energy == null) s.energy = 0;
@@ -181,12 +200,12 @@
         const elapsed = Math.min(7*24*3600, Math.max(0, (Date.now() - (s.last||Date.now()))/1000));
         addEarningsTo(s, cpsFrom(s) * elapsed);
         if (s.tierIndex >= CHAPTER2_UNLOCK_TIER) {
-          const { genRate, loadNow } = gridStatsFrom(s);
+          const stats = gridStatsFrom(s);
           const oRate = factoryOreRateFrom(s);
           const mult = bonusMultiplier(s);
           const tMult = transportMultiplier(s);
-          s.energy = Math.min(s.energyCap, s.energy + genRate * elapsed);
-          if (loadNow <= capacityFrom(s)) addEarningsTo(s, oRate * mult * tMult * elapsed);
+          s.energy = Math.min(s.energyCap, s.energy + stats.genRate * elapsed);
+          addEarningsTo(s, oRate * mult * tMult * elapsed);
           addEarningsTo(s, indMinerRateFrom(s) * elapsed);
         }
         s.last = Date.now();
@@ -231,31 +250,24 @@
   function chapter2Unlocked() { return currentTier() >= CHAPTER2_UNLOCK_TIER; }
   function cellKind(s, idx) {
     const c = s.cells[idx]; if (!c) return null;
-    const def = ALL_MECH[c.mechId];
+    const def = ALL_MECH[c.mechId || c.type]; // запас на старый формат
     return def ? def.kind : null;
   }
-  function gridStatsFrom(s) {
-    let genRate = 0;
-    for (const idx in s.cells) {
-      const k = cellKind(s, idx);
-      if (k === 'generator') {
-        const def = ALL_MECH[s.cells[idx].mechId];
-        genRate += def.gen || 0;
-      }
-    }
-    return { genRate, loadNow: loadFrom(s) };
-  }
+
+  // ВАЖНО: индексы — строки, чтобы совпадали с ключами cells
   function linksAdj(s) {
     const adj = {};
     for (const idx in s.cells) adj[idx] = [];
     for (const key in s.links) {
       if (!s.links[key]) continue;
-      const [a,b] = key.split('-').map(Number);
+      const parts = key.split('-');
+      const a = parts[0], b = parts[1];
       if (!s.cells[a] || !s.cells[b]) continue;
       adj[a].push(b); adj[b].push(a);
     }
     return adj;
   }
+
   function poweredSetFrom(s) {
     const adj = linksAdj(s);
     const sources = Object.keys(s.cells).filter(i => cellKind(s, i) === 'generator');
@@ -269,38 +281,53 @@
     }
     return powered;
   }
+
   function loadFrom(s) {
     const powered = poweredSetFrom(s);
     let load = 0;
     for (const idx in s.cells) {
       if (cellKind(s, idx) === 'factory' && powered.has(idx)) {
-        const def = ALL_MECH[s.cells[idx].mechId];
+        const def = ALL_MECH[s.cells[idx].mechId || s.cells[idx].type];
         load += def.use || 0;
       }
     }
     return load;
   }
+
   function capacityFrom(s) {
     let cap = 0;
     for (const idx in s.cells) {
       if (cellKind(s, idx) === 'transformer') {
-        const def = ALL_MECH[s.cells[idx].mechId];
+        const def = ALL_MECH[s.cells[idx].mechId || s.cells[idx].type];
         cap += def.capacity || 0;
       }
     }
     return cap;
   }
+
   function factoryOreRateFrom(s) {
     const powered = poweredSetFrom(s);
     let ore = 0;
     for (const idx in s.cells) {
       if (cellKind(s, idx) === 'factory' && powered.has(idx)) {
-        const def = ALL_MECH[s.cells[idx].mechId];
+        const def = ALL_MECH[s.cells[idx].mechId || s.cells[idx].type];
         ore += def.ore || 0;
       }
     }
     return ore;
   }
+
+  function gridStatsFrom(s) {
+    let genRate = 0;
+    for (const idx in s.cells) {
+      if (cellKind(s, idx) === 'generator') {
+        const def = ALL_MECH[s.cells[idx].mechId || s.cells[idx].type];
+        genRate += def.gen || 0;
+      }
+    }
+    return { genRate, loadNow: loadFrom(s) };
+  }
+
   function countCars(s) {
     let n = 0;
     for (const idx in s.cells) if (cellKind(s, idx) === 'car') n++;
@@ -340,6 +367,7 @@
   }
 
   function renderMine() {
+    if (PAGE !== 'mine') return;
     $('oreCount').textContent = fmt(state.ore);
     $('perClick').textContent = fmt(clickPower());
     $('perSecond').textContent = fmt(cps());
@@ -376,17 +404,24 @@
     const navInd = $('navIndustry');
     if (navInd) navInd.setAttribute('aria-disabled', chapter2Unlocked() ? 'false' : 'true');
 
-    if (chapter2Unlocked() && !state.chapter2Seen) {
-      $('chapterAlert').hidden = false;
+    const alertEl = $('chapterAlert');
+    if (alertEl && chapter2Unlocked() && !state.chapter2Seen) {
+      alertEl.hidden = false;
     }
   }
 
   function renderIndustry() {
-    $('oreCount').textContent = fmt(state.ore);
-    $('energyMini').textContent = fmt(state.energy);
-    $('bonusMini').textContent = '×' + bonusMultiplier(state);
+    if (PAGE !== 'industry') return;
 
-    $('toolWireCost').textContent = fmt(WIRE_COST);
+    const setText = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+    const setHTML = (id, v) => { const el = $(id); if (el) el.innerHTML = v; };
+    const setStyle = (id, p, v) => { const el = $(id); if (el) el.style[p] = v; };
+    const setHidden = (id, v) => { const el = $(id); if (el) el.hidden = v; };
+
+    setText('oreCount', fmt(state.ore));
+    setText('energyMini', fmt(state.energy));
+    setText('bonusMini', '×' + bonusMultiplier(state));
+    setText('toolWireCost', fmt(WIRE_COST));
 
     renderMechList();
     renderGrid();
@@ -396,30 +431,37 @@
     const overloaded = stats.loadNow > capacityFrom(state);
     const mult = bonusMultiplier(state);
     const tMult = transportMultiplier(state);
-    $('energyCount').textContent = fmt(state.energy);
-    $('energyPerSec').textContent = fmt(stats.genRate);
-    $('loadNow').textContent = fmt(stats.loadNow);
-    $('loadMax').textContent = fmt(capacityFrom(state));
-    $('energyBar').style.width = Math.min(100, (state.energy / state.energyCap) * 100) + '%';
-    $('factoryIncome').textContent = fmt(factoryOreRateFrom(state) * tMult);
-    $('bonusMult').textContent = '×' + mult;
-    $('energyBar').style.background = (overloaded) ? '#b33' : (mult > 1 ? '#1f7a3f' : '#171717');
-    $('overloadBanner').hidden = !overloaded;
-    $('bonusBanner').hidden = !(mult > 1);
+
+    setText('energyCount', fmt(state.energy));
+    setText('energyPerSec', fmt(stats.genRate));
+    setText('loadNow', fmt(stats.loadNow));
+    setText('loadMax', fmt(capacityFrom(state)));
+    setStyle('energyBar', 'width', Math.min(100, (state.energy / state.energyCap) * 100) + '%');
+    setText('factoryIncome', fmt(factoryOreRateFrom(state) * tMult));
+    setText('bonusMult', '×' + mult);
+    setStyle('energyBar', 'background', overloaded ? '#b33' : (mult > 1 ? '#1f7a3f' : '#171717'));
+    setHidden('overloadBanner', !overloaded);
+    setHidden('bonusBanner', !(mult > 1));
 
     const price = indMinerCost(state);
-    $('indMinerLevel').textContent = state.indMinerLevel;
-    $('indMinerRate').textContent = fmt(indMinerRateFrom(state));
-    $('indMinerPrice').textContent = fmt(price);
-    $('indMinerBuy').disabled = state.ore < price;
-    $('indMinerBuy').querySelector('.buy-price').textContent = fmt(price) + ' ◈';
+    setText('indMinerLevel', state.indMinerLevel);
+    setText('indMinerRate', fmt(indMinerRateFrom(state)));
+    setText('indMinerPrice', fmt(price));
+    const buyEl = $('indMinerBuy');
+    if (buyEl) {
+      buyEl.disabled = state.ore < price;
+      const bp = buyEl.querySelector('.buy-price');
+      if (bp) bp.textContent = fmt(price) + ' ◈';
+    }
 
-    $('indLog').innerHTML = state.log.length
+    setHTML('indLog', state.log.length
       ? state.log.map(e => `<p class="ind-log-line">• ${e.text}</p>`).join('')
-      : '<p class="ind-desc">События индустриализации появятся здесь.</p>';
+      : '<p class="ind-desc">События индустриализации появятся здесь.</p>');
   }
 
   function renderMechList() {
+    const listEl = $('mechList'); if (!listEl) return;
+
     const groups = [
       { title:'Генераторы',     kind:'generator',   items: GENERATORS },
       { title:'Трансформаторы', kind:'transformer', items: TRANSFORMERS },
@@ -463,11 +505,11 @@
           </div>`;
         }).join('');
     }).join('');
-    $('mechList').innerHTML = html || '<p class="ind-desc">Нет механизмов в этой категории.</p>';
+    listEl.innerHTML = html || '<p class="ind-desc">Нет механизмов в этой категории.</p>';
   }
 
   function renderGrid() {
-    const grid = $('grid');
+    const grid = $('grid'); if (!grid) return;
     grid.innerHTML = '';
     for (let i = 0; i < GRID_SIZE; i++) {
       const cell = document.createElement('div');
@@ -475,7 +517,7 @@
       cell.dataset.idx = i;
       const c = state.cells[i];
       if (c) {
-        const def = ALL_MECH[c.mechId];
+        const def = ALL_MECH[c.mechId || c.type];
         if (def) {
           cell.classList.add('occupied', 'type-' + def.kind);
           cell.innerHTML = `<span class="cell-svg">${def.icon}</span>`;
@@ -485,14 +527,15 @@
       grid.append(cell);
     }
 
-    const svg = $('gridLinks');
+    const svg = $('gridLinks'); if (!svg) return;
     svg.innerHTML = '';
     const gridRect = grid.getBoundingClientRect();
     svg.setAttribute('viewBox', `0 0 ${gridRect.width} ${gridRect.height}`);
     const overloaded = loadFrom(state) > capacityFrom(state);
     for (const key in state.links) {
       if (!state.links[key]) continue;
-      const [a,b] = key.split('-').map(Number);
+      const parts = key.split('-');
+      const a = parts[0], b = parts[1];
       const ca = grid.children[a], cb = grid.children[b];
       if (!ca || !cb) continue;
       const ra = ca.getBoundingClientRect();
@@ -510,9 +553,8 @@
   }
 
   function renderCars() {
-    const layer = $('carsLayer');
-    const grid = $('grid');
-    if (!layer || !grid) return;
+    const layer = $('carsLayer'); if (!layer) return;
+    const grid = $('grid'); if (!grid) return;
     const carCells = [];
     for (let i = 0; i < GRID_SIZE; i++) {
       if (cellKind(state, i) === 'car') carCells.push(i);
@@ -536,9 +578,9 @@
     layer.innerHTML = html;
   }
 
-  /* ================= Общие действия ================= */
+  /* ================= Mining action ================= */
   function spawnFloat(x,y,amount) {
-    const layer = $('floatingLayer');
+    const layer = $('floatingLayer'); if (!layer) return;
     const t = document.createElement('span');
     t.className = 'float-text'; t.textContent = '+' + fmt(amount);
     t.style.left = x + 'px'; t.style.top = y + 'px'; layer.append(t);
@@ -580,11 +622,13 @@
     render();
   }
 
-  /* ================= Инициализация страниц ================= */
+  /* ================= Page init ================= */
   if (PAGE === 'mine') {
-    $('mineButton').addEventListener('click', mine);
+    const mineBtn = $('mineButton');
+    if (mineBtn) mineBtn.addEventListener('click', mine);
 
-    $('upgradeList').addEventListener('click', e => {
+    const upgList = $('upgradeList');
+    if (upgList) upgList.addEventListener('click', e => {
       const btn = e.target.closest('[data-buy]'); if (!btn) return;
       const u = upgrades.find(x => x.id === btn.dataset.buy);
       const price = cost(u);
@@ -595,7 +639,7 @@
 
     const closeAlert = () => {
       state.chapter2Seen = true;
-      $('chapterAlert').hidden = true;
+      const a = $('chapterAlert'); if (a) a.hidden = true;
       save();
     };
     const later = $('chapterAlertLater');
@@ -605,8 +649,8 @@
   }
 
   if (PAGE === 'industry') {
-    // клики по механизмам: купить или поставить
-    $('mechList').addEventListener('click', e => {
+    const mechListEl = $('mechList');
+    if (mechListEl) mechListEl.addEventListener('click', e => {
       const placeBtn = e.target.closest('[data-place]');
       if (placeBtn) {
         const id = placeBtn.dataset.place;
@@ -615,7 +659,8 @@
         selectedTool = (selectedTool === id) ? null : id;
         pendingLinkFrom = null;
         document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
-        $('gridHint').textContent = selectedTool
+        const hint = $('gridHint');
+        if (hint) hint.textContent = selectedTool
           ? `Выбран «${ALL_MECH[id].label}». Кликни по пустой ячейке, чтобы поставить.`
           : 'Выбери механизм → «Поставить» → кликни по ячейке.';
         renderIndustry();
@@ -634,7 +679,6 @@
       }
     });
 
-    // фильтр
     const tabs = $('mechFilterTabs');
     if (tabs) {
       tabs.addEventListener('click', e => {
@@ -645,7 +689,6 @@
       });
     }
 
-    // инструменты (провод / снос)
     document.querySelectorAll('.tool-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const tool = btn.dataset.tool;
@@ -653,94 +696,95 @@
         selectedTool = (selectedTool === tool) ? null : tool;
         if (selectedTool === null) btn.classList.remove('active');
         pendingLinkFrom = null;
+        const hint = $('gridHint');
+        if (!hint) return;
         if (selectedTool === 'wire') {
-          $('gridHint').textContent = 'Кликни по первой постройке, затем по второй, чтобы проложить провод.';
+          hint.textContent = 'Кликни по первой постройке, затем по второй, чтобы проложить провод.';
         } else if (selectedTool === 'sell') {
-          $('gridHint').textContent = 'Кликни по постройке, чтобы снести (возврат 50%).';
+          hint.textContent = 'Кликни по постройке, чтобы снести (возврат 50%).';
         } else {
-          $('gridHint').textContent = 'Выбери механизм → «Поставить» → кликни по ячейке.';
+          hint.textContent = 'Выбери механизм → «Поставить» → кликни по ячейке.';
         }
         renderIndustry();
       });
     });
 
-    // клик по сетке
-    $('grid').addEventListener('click', e => {
+    const gridEl = $('grid');
+    if (gridEl) gridEl.addEventListener('click', e => {
       const cell = e.target.closest('.cell'); if (!cell) return;
-      const idx = Number(cell.dataset.idx);
+      const idx = cell.dataset.idx; // строка!
       const existing = state.cells[idx];
+      const hint = $('gridHint');
 
-      // провод
       if (selectedTool === 'wire') {
-        if (!existing) { $('gridHint').textContent = 'Провод можно проложить только между постройками.'; return; }
+        if (!existing) { if (hint) hint.textContent = 'Провод можно проложить только между постройками.'; return; }
         if (pendingLinkFrom === null) {
           pendingLinkFrom = idx;
-          $('gridHint').textContent = 'Выбрана первая точка. Кликни по второй постройке.';
+          if (hint) hint.textContent = 'Выбрана первая точка. Кликни по второй постройке.';
           renderIndustry();
           return;
         }
         if (pendingLinkFrom === idx) {
           pendingLinkFrom = null;
-          $('gridHint').textContent = 'Отменено. Кликни по первой постройке.';
+          if (hint) hint.textContent = 'Отменено. Кликни по первой постройке.';
           renderIndustry();
           return;
         }
-        const key = Math.min(pendingLinkFrom, idx) + '-' + Math.max(pendingLinkFrom, idx);
+        const a = pendingLinkFrom, b = idx;
+        const key = (a < b) ? a + '-' + b : b + '-' + a;
         if (state.links[key]) {
-          $('gridHint').textContent = 'Эти постройки уже соединены.';
+          if (hint) hint.textContent = 'Эти постройки уже соединены.';
           pendingLinkFrom = null; renderIndustry(); return;
         }
-        if (state.ore < WIRE_COST) { $('gridHint').textContent = 'Недостаточно ORE для провода.'; return; }
+        if (state.ore < WIRE_COST) { if (hint) hint.textContent = 'Недостаточно ORE для провода.'; return; }
         state.ore -= WIRE_COST;
         state.links[key] = true;
         logEvent('Проложен провод');
         pendingLinkFrom = null;
-        $('gridHint').textContent = 'Провод проложен.';
+        if (hint) hint.textContent = 'Провод проложен.';
         render(); save();
         return;
       }
 
-      // снос
       if (selectedTool === 'sell') {
         if (!existing) return;
-        const def = ALL_MECH[existing.mechId];
+        const def = ALL_MECH[existing.mechId || existing.type];
         const refund = Math.floor(def.cost * 0.5);
         state.ore += refund;
         delete state.cells[idx];
         for (const key in state.links) {
-          const [a,b] = key.split('-').map(Number);
-          if (a === idx || b === idx) delete state.links[key];
+          const parts = key.split('-');
+          if (parts[0] === idx || parts[1] === idx) delete state.links[key];
         }
         logEvent(`Снесено: ${def.label} (возврат ${fmt(refund)} ORE)`);
         render(); save();
         return;
       }
 
-      // постановка купленного механизма
       if (selectedTool && ALL_MECH[selectedTool]) {
-        if (existing) { $('gridHint').textContent = 'Ячейка занята.'; return; }
+        if (existing) { if (hint) hint.textContent = 'Ячейка занята.'; return; }
         const def = ALL_MECH[selectedTool];
         const have = state.inv[selectedTool] || 0;
         if (have <= 0) {
-          $('gridHint').textContent = 'Нет в наличии — купи механизм в списке слева.';
+          if (hint) hint.textContent = 'Нет в наличии — купи механизм в списке слева.';
           return;
         }
         state.inv[selectedTool] = have - 1;
         state.cells[idx] = { mechId: selectedTool, level: 1 };
         logEvent(`Установлен: ${def.label}`);
-        // после установки оставляем инструмент активным, если ещё есть в наличии
         if ((state.inv[selectedTool] || 0) <= 0) selectedTool = null;
         render(); save();
         return;
       }
 
       if (existing) {
-        const def = ALL_MECH[existing.mechId];
-        $('gridHint').textContent = `${def.label} (ур. ${existing.level})`;
+        const def = ALL_MECH[existing.mechId || existing.type];
+        if (hint && def) hint.textContent = `${def.label} (ур. ${existing.level})`;
       }
     });
 
-    $('indMinerBuy').addEventListener('click', () => {
+    const indMinerBuy = $('indMinerBuy');
+    if (indMinerBuy) indMinerBuy.addEventListener('click', () => {
       const price = indMinerCost(state);
       if (state.ore < price) return;
       state.ore -= price;
@@ -775,7 +819,9 @@
       if (stats.genRate > 0) {
         state.energy = Math.min(state.energyCap, state.energy + stats.genRate / 4);
       }
-      if (!overloaded && state.energy > 0) {
+
+      // Доход с заводов — без блокировки по перегрузке
+      if (state.energy > 0) {
         const oRate = factoryOreRateFrom(state);
         if (oRate > 0) {
           addEarnings(oRate * mult * tMult / 4);
@@ -795,11 +841,11 @@
             });
             if (candidates.length) {
               const pick = candidates[Math.floor(Math.random() * candidates.length)];
-              const def = ALL_MECH[state.cells[pick].mechId];
+              const def = ALL_MECH[state.cells[pick].mechId || state.cells[pick].type];
               delete state.cells[pick];
               for (const key in state.links) {
-                const [a,b] = key.split('-').map(Number);
-                if (a === Number(pick) || b === Number(pick)) delete state.links[key];
+                const parts = key.split('-');
+                if (parts[0] === pick || parts[1] === pick) delete state.links[key];
               }
               logEvent(`💥 Перегрузка! Взорван ${def.label}.`);
             }
