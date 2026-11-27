@@ -899,4 +899,35 @@
   window.addEventListener('pagehide', save);
 
   render(); save();
+
+    // ===== Мобильный аккордеон механизмов =====
+  const mechToggle = document.getElementById('mechToggle');
+  const mechPanel  = document.getElementById('mechPanel');
+  if (mechToggle && mechPanel) {
+    const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
+
+    if (isMobile()) {
+      mechPanel.classList.add('collapsed');
+      mechToggle.setAttribute('aria-expanded', 'false');
+    } else {
+      mechToggle.setAttribute('aria-expanded', 'true');
+    }
+
+    mechToggle.addEventListener('click', () => {
+      const collapsed = mechPanel.classList.toggle('collapsed');
+      mechToggle.setAttribute('aria-expanded', String(!collapsed));
+      if (!collapsed) {
+        setTimeout(() => {
+          mechPanel.scrollIntoView({ behavior:'smooth', block:'start' });
+        }, 50);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (!isMobile()) {
+        mechPanel.classList.remove('collapsed');
+        mechToggle.setAttribute('aria-expanded', 'true');
+      }
+    });
+  }
 })();
