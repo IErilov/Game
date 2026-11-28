@@ -901,28 +901,30 @@
   render(); save();
 
     // ===== Мобильный аккордеон механизмов =====
+    // ===== Аккордеон механизмов =====
   const mechToggle = document.getElementById('mechToggle');
   const mechPanel  = document.getElementById('mechPanel');
   if (mechToggle && mechPanel) {
     const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
 
-    if (isMobile()) {
-      mechPanel.classList.add('collapsed');
-      mechToggle.setAttribute('aria-expanded', 'false');
-    } else {
-      mechToggle.setAttribute('aria-expanded', 'true');
-    }
+    // По умолчанию ВЕЗДЕ развёрнуто. На мобилке можно свернуть вручную.
+    mechPanel.classList.remove('collapsed');
+    mechToggle.setAttribute('aria-expanded', 'true');
 
     mechToggle.addEventListener('click', () => {
-      const collapsed = mechPanel.classList.toggle('collapsed');
-      mechToggle.setAttribute('aria-expanded', String(!collapsed));
-      if (!collapsed) {
+      const willCollapse = !mechPanel.classList.contains('collapsed');
+      mechPanel.classList.toggle('collapsed', willCollapse);
+      mechToggle.setAttribute('aria-expanded', String(!willCollapse));
+
+      if (!willCollapse) {
+        // развернули — прокрутим к панели, чтобы список был виден
         setTimeout(() => {
           mechPanel.scrollIntoView({ behavior:'smooth', block:'start' });
-        }, 50);
+        }, 60);
       }
     });
 
+    // Если окно расширили до десктопа — принудительно разворачиваем
     window.addEventListener('resize', () => {
       if (!isMobile()) {
         mechPanel.classList.remove('collapsed');

@@ -174,17 +174,39 @@
 .gift-buy.claimed{background:transparent;border-color:#cfe6cf;color:#1f7a3f;cursor:default}
 
 /* ===== Мобильный аккордеон механизмов (единственный блок) ===== */
-.mech-toggle{display:none;border:1px solid #e5e5e2;background:#fff;border-radius:8px;width:34px;height:34px;align-items:center;justify-content:center;cursor:pointer;color:#171717;transition:.2s;flex-shrink:0}
+/* ===== Аккордеон механизмов ===== */
+.mech-toggle{
+  display:none;
+  border:1px solid #e5e5e2;
+  background:#fff;
+  border-radius:8px;
+  width:34px;height:34px;
+  align-items:center;justify-content:center;
+  cursor:pointer;color:#171717;
+  transition:.2s;flex-shrink:0;
+}
 .mech-toggle:hover{background:#f4f4f1}
 .mech-toggle-icon{display:inline-block;font-size:14px;line-height:1;transition:transform .25s}
 .mech-panel.collapsed .mech-toggle-icon{transform:rotate(-90deg)}
 .mech-body{display:block}
+
+/* ПК: панель не обрезается, список без внутреннего скролла */
+.mech-panel{max-height:none}
+.mech-list{max-height:none;overflow:visible}
 
 @media(max-width:760px){
   .mech-toggle{display:inline-flex}
   .mech-panel{padding:16px}
   .mech-panel .panel-heading{margin-bottom:0}
 
+  /* на мобилке список всё-таки в скролле, чтобы страница не была бесконечной */
+  .mech-panel .mech-list{
+    overflow-y:auto;
+    max-height:60vh;
+    -webkit-overflow-scrolling:touch;
+  }
+
+  /* анимация сворачивания только на мобилке */
   .mech-panel .mech-body{
     overflow:hidden;
     max-height:2000px;
@@ -197,18 +219,12 @@
     opacity:0;
     margin-top:0;
   }
-  .mech-panel .mech-list{
-    overflow-y:auto;
-    max-height:60vh;
-    -webkit-overflow-scrolling:touch;
-  }
-  /* ВАЖНО: правило для .collapsed идёт последним, чтобы перебить max-height:60vh */
+  /* правило идёт последним, чтобы точно перебить max-height:60vh */
   .mech-panel.collapsed .mech-list{
     max-height:0;
     overflow:hidden;
   }
 }
-
 @media(max-width:1200px){.ind-layout-full{grid-template-columns:1fr}.mech-panel{order:-1;max-height:none}.mech-list{overflow:visible;max-height:none}}
 @media(max-width:900px){.dashboard{grid-template-columns:1fr;gap:23px;padding:38px 0 25px}.mine-layout{grid-template-columns:1fr}}
 @media(max-width:760px){.app{padding:0 18px}.topbar{height:66px;flex-wrap:wrap;gap:10px}.top-meta{display:none}.top-nav{margin-left:auto;margin-right:0}.nav-link{padding:6px 9px;font-size:9px}.intro h1{font-size:53px}.balance-card{min-height:0}.mine-panel,.upgrade-panel,.ind-panel{padding:19px}.mine-stage{height:320px}.footer{font-size:8px}.chapter-alert-card{padding:26px 22px 24px}.chapter-desc{padding:16px 18px;gap:14px}.grid{grid-template-rows:repeat(10,26px)}.gift-market{padding:18px}.gift-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gift-icon{width:54px;height:54px}.gift-icon svg{width:30px;height:30px}.gift-name{font-size:10px}.gift-desc{display:none}.gift-price{font-size:8px}}
